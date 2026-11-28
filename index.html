@@ -596,6 +596,7 @@
   </head>
   <body>
     <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
+    <script src="/js/tipper.js"></script>
     <script src="/js/user.js"></script>
     <div class="loader-banner">
       <div class="loader"></div>
@@ -607,8 +608,8 @@
       <img class="sniper" src="/images/menu/sniper.png">
       <div class="login-buttons">
         <button class="button menu-button options-button" data-gamepad-index="2"></button>
-        <button class="button menu-button login-button" onclick="location.href = '/login.html'" data-gamepad-index="0">LOG IN</button>
-        <button class="button menu-button signup-button" onclick="location.href = '/signup.html'" data-gamepad-index="1">SIGN UP</button>
+        <button class="button menu-button login-button" data-gamepad-index="0">LOG IN</button>
+        <button class="button menu-button signup-button" data-gamepad-index="1">SIGN UP</button>
       </div>
       <div class="loadout-wrapper">
         <div class="loadout-header">YOUR LOADOUT</div>
@@ -761,26 +762,30 @@
         document.querySelector(".points").textContent = formatNumber(points) + " PTS";
       }
       updateLoadout();
-      if (user.loggedIn) {
-        document.querySelector(".login-button").textContent = "LOG OUT";
-        document.querySelector(".login-button").onclick = null;
-        document.querySelector(".login-button").onmousedown = function() {
-          user.logout();
-          this.innerHTML = "<i class='fa fa-check' style='font-size:30px'></i>";
-          setTimeout(() => {
-            this.textContent = "LOG IN";
-            this.onclick = () => location.href = "/login.html";
-            this.onmousedown = null;
-            document.querySelector(".signup-button").style.display = "";
-            document.querySelector(".loadout-header").innerHTML = "YOUR LOADOUT";
-            updateLoadout();
-          }, 700);
-        };
-        document.querySelector(".signup-button").style.display = "none";
-        let displayUsername = user.data.username;
-        if (displayUsername.length > 11) displayUsername = displayUsername = displayUsername.slice(0, 10) + "...";
-        document.querySelector(".loadout-header").innerHTML = `<p style="margin:0!important" title="${user.data.username}"><img src="${user.data.profilePicture}" class="profile-picture"> ${displayUsername}</p><span style="font-size:14px">YOUR LOADOUT &bullet; <a href="/preferences.html">EDIT</a></span>`;
+      function openOptions() {
+        
       }
+      function updateLoginButtons() {
+        let loginButton = document.querySelector(".login-button");
+        let signupButton = document.querySelector(".signup-button");
+        if (user.loggedIn) {
+          loginButton.textContent = "LOG OUT";
+          signupButton.style.display = "none";
+          let displayUsername = user.data.username;
+          if (displayUsername.length > 11) displayUsername = displayUsername = displayUsername.slice(0, 10) + "...";
+          document.querySelector(".loadout-header").innerHTML = `<p style="margin:0!important" title="${user.data.username}"><img src="${user.data.profilePicture}" class="profile-picture"> ${displayUsername}</p><span style="font-size:14px">YOUR LOADOUT &bullet; <a href="/preferences.html">EDIT</a></span>`;
+        } else {
+          loginButton.textContent = "LOG IN";
+          signupButton.style.display = "";
+          document.querySelector(".loadout-header").innerHTML = "YOUR LOADOUT";
+          updateLoadout();
+        }
+      }
+      function logOut() {
+        user.logout();
+        setTimeout(() => updateLoginButtons(), 700);
+      }
+      updateLoginButtons();
 
       function createLobby(dialog = true, lobbyName, lobbyOptions) {
         if (dialog) {
@@ -1156,6 +1161,16 @@
           location.href = "/preferences.html";
         } else if (event.target.id == "chat-button") {
           location.href = "/chat.html";
+        } else if (event.target.className.includes("options-button")) {
+          openOptions();
+        } else if (event.target.className.includes("login-button")) {
+          if (user.loggedIn) {
+            logOut();
+          } else {
+            location.href = "/login.html";
+          }
+        } else if (event.target.className.includes("signup-button")) {
+          location.href = "/signup.html";
         } else if (event.target.className.includes("lobby-create-button")) {
           createLobby();
         } else if (event.target.className.includes("lobby-enter-code-button")) {
@@ -1187,6 +1202,11 @@
             currentModeConfig.code = code;
           }
           createLobby(false, document.querySelector(".lobby-options-name").value, currentModeConfig);
+        }
+      });
+      document.addEventListener("mousedown", function(event) {
+        if (event.target.className.includes("login-button") && user.loggedIn) {
+          document.querySelector(".login-button").innerHTML = "<i class='fa fa-check' style='font-size:30px'></i>";
         }
       });
 
@@ -1231,6 +1251,7 @@
           if (Date.now() - startTime > 2000) {
             let loader = document.querySelector(".loader-banner");
             loader.style.opacity = "0";
+            tip();
             setTimeout(() => loader.remove(), 500);
             let rewardedPoints = new URLSearchParams(location.search).get("pts");
             if (rewardedPoints) {

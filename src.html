@@ -5962,7 +5962,6 @@
           end: function() {
             if (utils.options.get("GameEnded")) return;
             utils.options.set("GameEnded", true);
-            user.set("points", user.data.points + gametime.player.data.score);
             utils.ui.hideDeathInfo();
             utils.ui.showLeaderboard();
             let redTeamScore = 0;
@@ -6003,6 +6002,8 @@
                 }
               }
             }
+            if (won) gametime.player.data.score += 100;
+            user.set("points", user.data.points + gametime.player.data.score);
             utils.ui.elements.leaderboard.querySelector(".winning-team").textContent = winnerText;
             audio.gameOver();
             document.body.style.background = "#000";
@@ -6457,6 +6458,7 @@
             sandbox.presets.options.scoreLimit = lobby.scoreLimit;
             sandbox.presets.options.timeLimit = lobby.timeLimit == null ? null : lobby.timeLimit * 60;
             sandbox.presets.map = lobby.map;
+            sandbox.presets.mode = lobby.mode;
             GamepadControls = new GamepadApiControls();
             utils.ui.elements.loadingScreenMain.style.backgroundImage = "url(/images/maps/" + sandbox.presets.map + ".png)";
             utils.ui.elements.loadingScreenMain.querySelector(".mode-value").textContent = sandbox.presets.mode;
