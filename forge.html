@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forge | FPS5</title>
+    <style>
+      @font-face {
+        font-family: "Aperture";
+        src: url(/fonts/Aperture.ttf);
+      }
+      html, body {
+        margin: 0 !important;
+        font-family: Arial, Helvetica, sans-serif;
+        overflow: hidden !important;
+      }
+      * {
+        user-select: none !important;
+      }
+      .wrapper {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        box-sizing: border-box;
+        display: flex;
+        /* border: 10px solid #fff; */
+        overflow: hidden;
+      }
+      .sidebar {
+        position: relative;
+        flex: 1;
+        background: #fff;
+        width: 250px;
+        flex-basis: 250px;
+        flex-grow: 0;
+        flex-shrink: 0;
+        text-align: center;
+        padding: 30px;
+        padding-top: 0;
+        box-sizing: border-box;
+        overflow-y: scroll;
+      }
+      .sidebar * {
+        box-sizing: border-box;
+      }
+      .sidebar .button {
+        position: relative;
+        background: #eee;
+        padding: 4px;
+        display: inline-block;
+        color: #000;
+        border: 1px solid #aaa;
+        font-size: 14px;
+        width: 140px;
+        text-align: center;
+        margin: 5px 0;
+      }
+      .sidebar .button:hover {
+        background: #ddd;
+      }
+      .sidebar .button:active {
+        background: #aaa;
+      }
+      .sidebar-header {
+        margin-top: 20px;
+        font-size: 20px;
+      }
+      .sidebar .container {
+        border-bottom: 1px solid #ddd;
+        padding-top: 20px;
+        padding-bottom: 10px;
+      }
+      .editor {
+        flex: 4;
+      }
+      .editor canvas {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        left: 0;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        outline: none !important;
+      }
+      .transforms-container {
+        position: relative;
+        width: 100%;
+      }
+      .transforms-header {
+        position: relative;
+        font-size: 14px;
+        margin: 10px 0;
+      }
+      .transforms-input {
+        position: relative;
+        width: 33.33%;
+        display: inline-block;
+        margin: 0;
+        border-radius: 0;
+        border: none;
+        border: 1px solid #aaa;
+        background: #ddd;
+        -moz-appearance: textfield;
+        outline: none !important;
+        padding: 4px;
+        font-size: 14px;
+      }
+      .transforms-input::-webkit-inner-spin-button, .transforms-input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      .window {
+        position: absolute;
+        max-width: 600px;
+        max-height: 400px;
+        width: 100%;
+        height: 100%;
+        background: #fff;
+        border: 8px solid #5aace1;
+        border-top: none;
+        left: 50%;
+        top: 50%;
+        margin-left: -300px;
+        margin-top: -200px;
+        z-index: 9999;
+        overflow-y: scroll;
+        scrollbar-width: thin !important;
+        padding: 20px;
+        box-sizing: border-box;
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        display: none;
+      }
+      .window-header {
+        font-size: 30px;
+        font-family: "Aperture";
+      }
+      .window-close {
+        float: right;
+        cursor: pointer !important;
+      }
+      @media only screen and (max-width:600px) {
+        .window {
+          left: 0;
+          margin-left: 0;
+        }
+      }
+      @media only screen and (max-height:400px) {
+        .window {
+          top: 0;
+          margin-top: 0;
+        }
+      }
+      .notiflix-loading {
+        background: rgba(0, 0, 0, .6) !important;
+      }
+      .notiflix-loading-icon {
+        animation: flicker 1s step-end infinite;
+      }
+      .notiflix-report, notiflix-confirm {
+        z-index: 10000 !important;
+      }
+      .notiflix-report-button, .notiflix-confirm-buttons a {
+        color: #fff !important;
+      }
+      .notiflix-report-icon {
+        width: 70px !important;
+        height: 70px !important;
+      }
+      .map-container {
+        position: relative;
+        width: 120px;
+        height: 70px;
+        background-size: 100%;
+        background-position: top center;
+        background-repeat: no-repeat;
+        text-align: center;
+        align-content: end;
+        font-size: 12px;
+        color: #fff;
+        text-shadow: 0 0 5px #000;
+        font-family: "Aperture";
+        border: 4px solid #eee;
+        box-sizing: border-box;
+        box-shadow: 0 0 1px #000;
+        display: inline-block;
+        margin-right: 10px;
+        margin-bottom: 10px;
+        cursor: pointer;
+      }
+      .map-container:hover {
+        box-shadow: inset 0 0 80px rgba(255, 255, 255, .8);
+      }
+      .map-container:active {
+        box-shadow: inset 0 0 80px rgba(255, 255, 255, 1);
+      }
+      .window-description {
+        font-size: 12px;
+        color: #999;
+        border-left: 3px solid #ddd;
+        padding-left: 4px;
+        margin: 10px 0;
+      }
+      .window-description-warning {
+        border-color: #eabb23;
+        color: #a88618;
+      }
+      .upload-map-wrapper {
+        background: #eee;
+        color: #000;
+        border: 2px solid #ccc;
+        box-sizing: border-box;
+        text-align: center;
+        padding: 30px;
+        cursor: pointer;
+      }
+      .tutorial {
+        position: absolute;
+        width: 200px;
+        left: 280px;
+        background: #fff;
+        font-size: 12px;
+        color: #000;
+        padding-left: 4px;
+        margin: 10px 0;
+        text-align: left;
+        border: 20px solid #fff;
+      }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  </head>
+  <body>
+    <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
+    <script src="/js/three.js"></script>
+    <script src="/js/GLTFLoader.js"></script>
+    <script src="/js/OrbitControls.js"></script>
+    <script src="/js/Capsule.js"></script>
+    <script src="/js/Lensflare.js"></script>
+    <div class="window" data-gamepad-scrollable></div>
+    <div class="wrapper">
+      <div class="sidebar">
+        <div class="sidebar-header">Map Options</div>
+        <div class="container">
+          <button class="button sidebar-open-map"><i class="fa fa-upload"></i> Open Map</button>
+          <br>
+          <label for="saveMap" class="button"><i class="fa fa-download"></i> Save Map</label>
+          <input type="file" id="saveMap" hidden>
+          <br>
+          <button class="button"><i class="fa fa-cloud-upload"></i> Publish Map</button>
+        </div>
+        <div class="sidebar-header">World</div>
+        <div class="container">
+          <label for="setSky" class="button"><i class="fa fa-plus"></i> Set Sky</label>
+          <input type="file" id="setSky" hidden>
+        </div>
+        <div class="sidebar-header">Objects</div>
+        <div class="container">
+          <label for="importMap" class="button"><i class="fa fa-plus"></i> Import GLTF</label>
+          <input type="file" id="importMap" hidden>
+          <br>
+          <button class="button"><i class="fa fa-plus"></i> Add Object</button>
+        </div>
+        <div class="sidebar-header">Transforms</div>
+        <div class="container">
+          <div class="transforms-container">
+            <div class="transforms-header">Position</div>
+            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
+          </div>
+          <div class="transforms-container">
+            <div class="transforms-header">Rotation</div>
+            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
+          </div>
+          <div class="transforms-container">
+            <div class="transforms-header">Scale</div>
+            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
+          </div>
+        </div>
+        <div class="sidebar-header">Material</div>
+        <div class="container">
+          <select class="select" value="MeshBasicMaterial">
+            <option value="MeshStandardMaterial">Standard</option>
+            <option value="MeshBasicMaterial">Basic</option>
+          </select>
+          <br>
+          <button class="button">Upload Texture</button>
+          <button class="button">Remove Texture</button>
+        </div>
+      </div>
+      <div class="editor"></div>
+      <div class="tutorial">
+        Welcome to Forge! Here you can build your own maps and publish them, then play with other people on your very own maps!
+        <hr>
+        To begin editing, choose a base map to edit on. If you already have a .map file saved from before, you can upload it and pick up where you left off.
+        <hr>
+        Once you've imported a map, do anything you want. You can add a variety of objects, change their material settings, and edit existing objects.
+        <hr>
+        Drag your cursor in the editor to rotate the camera. Use the arrow keys to navigate.
+        <hr>
+        When you're finished building your map, you can generate its thumbnail image and publish it to FPS5, where other people will be able to play on it.
+      </div>
+    </div>
+    <script>
+      Notiflix.Loading.init({ svgColor: "#fff" });
+      function openWindow(title, content) {
+        Notiflix.Loading.circle();
+        document.querySelector(".window").innerHTML = `
+        <div class="window-header">${title} <span class="window-close">&times;</span></div>
+        ${content}
+        `;
+        document.querySelector(".window").style.display = "block";
+        // gamepadMenuControls.enableCursor();
+      }
+      function closeWindow(removeLoading = true) {
+        document.querySelector(".window").style.display = "";
+        if (removeLoading) Notiflix.Loading.remove();
+        // gamepadMenuControls.disableCursor();
+      }
+      document.addEventListener("click", function(event) {
+        if (event.target.className.includes("window-close")) {
+          closeWindow();
+        } else if (event.target.className.includes("open-map")) {
+          sidebar.openMap();
+        } else if (event.target.className.includes("map-container")) {
+          openMap(event.target.dataset.map);
+          closeWindow();
+        }
+      });
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, 1440 / 900, 0.1, 5000);
+      const clock = new THREE.Clock();
+      let controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.isLocked = false;
+      controls.minDistance = 1;
+      controls.maxDistance = 500;
+
+      renderer.setClearColor(0xcccccc);
+      camera.rotation.order = "YXZ";
+      scene.add(camera);
+      document.querySelector(".editor").appendChild(renderer.domElement);
+
+      let directionalLight = null;
+      let ambientLight = null;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.type = THREE.VSMShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      let textureLoader = new THREE.TextureLoader();
+      let lensflare = new THREE.Lensflare();
+      lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare0.png"), 700, 0.0));
+      lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare1.png"), 200, 0.25));
+      lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare3.png"), 60, 0.6));
+      lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/hexangle.png"), 70, 1.0));
+
+      function animate(now) {
+        const clockDelta = clock.getDelta();
+        const deltaTime = Math.min(0.04, clockDelta) / 4;
+        const time = Date.now();
+        for (let i = 0; i < 4; i++) {
+        //   utils.physics.controls(deltaTime, clockDelta, time);
+        //   utils.physics.updatePlayer(deltaTime);
+        //   utils.players.update(i);
+        }
+        // TWEEN.update();
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+      animate();
+      function onWindowResize() {
+        renderer.setPixelRatio(1);
+        renderer.setSize(window.innerWidth - 250, window.innerHeight);
+        camera.aspect = (window.innerWidth - 250) / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
+      onWindowResize();
+      window.addEventListener("resize", onWindowResize);
+
+      function openMap(mapName) {
+        Notiflix.Block.circle(".editor");
+        for (let i = scene.children.length; i >= 0; i--) {
+          scene.remove(scene.children[i]);
+        }
+        function next() {
+          directionalLight.add(lensflare);
+          scene.add(directionalLight);
+          scene.add(ambientLight);
+          scene.add(map);
+          renderer.shadowMap.needsUpdate = true;
+          Notiflix.Block.remove(".editor");
+        }
+        directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
+        ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
+        directionalLight.position.set(30, 60, -30);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.near = 0.01;
+        directionalLight.shadow.camera.far = 500;
+        directionalLight.shadow.camera.right = 30;
+        directionalLight.shadow.camera.left = -30;
+        directionalLight.shadow.camera.top = 30;
+        directionalLight.shadow.camera.bottom = -30;
+        directionalLight.shadow.mapSize.width = 1024;
+        directionalLight.shadow.mapSize.height = 1024;
+        directionalLight.shadow.radius = 2;
+        directionalLight.shadow.bias = -0.00006;
+        controls.reset();
+        new THREE.GLTFLoader().load("/models/maps/" + mapName + ".glb", function(model) {
+          map = model.scene;
+          if (mapName == "Cargo_Port") {
+            camera.position.set(-8, 5, 15);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material.map) child.material.map.anisotropy = 4;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Lihid") {
+            camera.position.set(-25, 4, 25);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/1.png", function(skyTexture) {
+              directionalLight.position.set(50, 60, -35);
+              directionalLight.shadow.radius = 1;
+              directionalLight.shadow.bias = -0.00001;
+              directionalLight.shadow.normalBias = .3;
+              ambientLight.intensity = .3;
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xf9c886,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              sky.position.y = 2;
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Haven") {
+            camera.position.set(-10, 10, -35);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/2.png", function(skyTexture) {
+              let envMap = new THREE.PMREMGenerator(renderer).fromEquirectangular(skyTexture).texture;
+              directionalLight.position.set(10, 40, -50);
+              directionalLight.intensity = 1.5;
+              directionalLight.shadow.camera.right = 50;
+              directionalLight.shadow.camera.left = -50;
+              directionalLight.shadow.camera.top = 50;
+              directionalLight.shadow.camera.bottom = -50;
+              ambientLight.intensity = 1;
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material) {
+                    if (child.material.map) child.material.map.anisotropy = 4;
+                    child.material.envMap = envMap;
+                    child.material.roughness = .2;
+                    child.material.metalness = .3;
+                    child.material.color.setHex(0xffddaa);
+                  }
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xf9c886,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              sky.position.y = 2;
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Standoff") {
+            camera.position.set(20, 10, 15);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+              directionalLight.position.set(50, 60, -30);
+              directionalLight.intensity = 1.5;
+              directionalLight.shadow.camera.right = 50;
+              directionalLight.shadow.camera.left = -50;
+              directionalLight.shadow.camera.top = 50;
+              directionalLight.shadow.camera.bottom = -50;
+              directionalLight.shadow.radius = 1;
+              ambientLight.intensity = .6;
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material.map) child.material.map.anisotropy = 4;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Apex") {
+            camera.position.set(15, 5, 15);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
+              directionalLight.position.set(-500,100,-500);
+              directionalLight.shadow.camera.far = 1000;
+              directionalLight.shadow.camera.updateProjectionMatrix();
+              directionalLight.intensity = .5;
+              directionalLight.color.setHex(0xffaa55);
+              directionalLight.shadow.camera.right = 50;
+              directionalLight.shadow.camera.left = -50;
+              directionalLight.shadow.camera.top = 50;
+              directionalLight.shadow.camera.bottom = -50;
+              directionalLight.shadow.radius = 1;
+              ambientLight.intensity = .2;
+              ambientLight.color.setHex(0xff5500);
+              renderer.shadowMap.needsUpdate = true;
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xbb1500,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Abandoned_City") {
+            camera.position.set(-35, 12, 45);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+              directionalLight.position.set(-20, 50, 5);
+              directionalLight.shadow.radius = 6;
+              directionalLight.intensity = 1.2;
+              directionalLight.shadow.camera.right = 50;
+              directionalLight.shadow.camera.left = -50;
+              directionalLight.shadow.camera.top = 50;
+              directionalLight.shadow.camera.bottom = -50;
+              ambientLight.intensity = .3;
+              map.traverse(child => {
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material && child.material.map) child.material.map.anisotropy = 4, child.material.map.needsUpdate = true;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(250, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xffeecc,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          } else if (mapName == "Vertex") {
+            camera.position.set(-60, 20, 40);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
+              directionalLight.position.set(200, 180, -140);
+              directionalLight.intensity = 1;
+              ambientLight.intensity = .4;
+              directionalLight.shadow.radius = 3;
+              directionalLight.shadow.camera.near = 0.01;
+              directionalLight.shadow.camera.far = 5000;
+              directionalLight.shadow.camera.right = 300;
+              directionalLight.shadow.camera.left = -300;
+              directionalLight.shadow.camera.top = 300;
+              directionalLight.shadow.camera.bottom = -300;
+              directionalLight.shadow.camera.updateProjectionMatrix();
+              directionalLight.shadow.needsUpdate = true;
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          } else {
+            camera.position.set(-20, 5, 20);
+            camera.lookAt(0, 0, 0);
+            textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+              map.traverse(child => {
+                child.frustumCulled = false;
+                if (child.isMesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+                  if (child.material.map) child.material.map.anisotropy = 4;
+                }
+              });
+              sky = new THREE.Mesh(new THREE.SphereGeometry(300, 25, 25), new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                map: skyTexture,
+                side: THREE.BackSide
+              }));
+              scene.add(sky);
+              next();
+            });
+          }
+        });
+      }
+      openMap("Cargo_Port");
+
+      let sidebar = {
+        openMap: function() {
+          openWindow("Open Map", `
+          <div class="window-description">Choose from several different FPS5 Maps or upload your own .map file if you saved it from the editor last time.</div>
+          <div class="window-description window-description-warning">Warning: Opening a new map will clear everything currently in the editor.</div>
+          <div class="map-container-wrapper">
+            <div class="map-container" data-map="Cargo_Port" style="background-image: url(/images/map-previews/Cargo_Port.png)">Cargo Port</div>
+            <div class="map-container" data-map="Lihid" style="background-image: url(/images/map-previews/Lihid.png)">Lihid</div>
+            <div class="map-container" data-map="Standoff" style="background-image: url(/images/map-previews/Standoff.png)">Standoff</div>
+            <div class="map-container" data-map="Haven" style="background-image: url(/images/map-previews/Haven.png)">Haven</div>
+            <div class="map-container" data-map="Abandoned_City" style="background-image: url(/images/map-previews/Abandoned_City.png)">Abandoned City</div>
+            <div class="map-container" data-map="Vertex" style="background-image: url(/images/map-previews/Vertex.png)">Vertex</div>
+            <div class="map-container" data-map="Apex" style="background-image: url(/images/map-previews/Apex.png)">Apex</div>
+          </div>
+          <div class="upload-map-wrapper">Click or drop .map file here</div>
+          `);
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -10,5 +10,5 @@ let tips = [
 ];
 function tip() {
   let tip = tips[Math.floor(Math.random() * tips.length)];
-  Notiflix.Notify.info("Tip: " + tip, { position: "left-top", timeout: 3000, messageMaxLength: 300, info: { background: "#e2e4e8", textColor: "#000000", notiflixIconColor: "#000000" }});
+  Notiflix.Notify.info("Tip: " + tip, { position: "left-top", timeout: 4000, messageMaxLength: 300, info: { background: "#e2e4e8", textColor: "#000000", notiflixIconColor: "#000000" }});
 }
