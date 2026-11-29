@@ -590,6 +590,10 @@
         66% { transform:scale(var(--s, 1)) translate(10px,-20px) rotate(-90deg) }
         90%, 100% { transform:scale(var(--s, 1)) translate(10px,-10px) rotate(-90deg) }
       }
+      select optgroup {
+        font-style: normal;
+        font-weight: 600;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" type="text/css" href="/css/responsive.css" id="responsive-stylesheet">
@@ -795,13 +799,15 @@
             <div class="lobby-options-container">
               <label for="map">Map</label>
               <select value="Cargo_Port" name="map" class="lobby-options-map" onchange="updateLobbyMapPreview(this.value)">
-                <option value="Cargo_Port" selected>Cargo Port</option>
+                <option value="Cargo_Port">Cargo Port</option>
                 <option value="Lihid">Lihid</option>
                 <option value="Haven">Haven</option>
                 <option value="Standoff">Standoff</option>
                 <option value="Abandoned_City">Abandoned City</option>
                 <option value="Vertex">Vertex</option>
                 <option value="Apex">Apex</option>
+                <optgroup label="User-created Maps">
+                </optgroup>
               </select>
             </div>
             <br>

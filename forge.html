@@ -215,6 +215,7 @@
         text-align: center;
         padding: 30px;
         cursor: pointer;
+        display: block;
       }
       .tutorial {
         position: absolute;
@@ -228,6 +229,9 @@
         text-align: left;
         border: 20px solid #fff;
       }
+      .fa {
+        pointer-events: none !important;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   </head>
@@ -235,6 +239,7 @@
     <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
     <script src="/js/three.js"></script>
     <script src="/js/GLTFLoader.js"></script>
+    <script src="/js/GLTFExporter.js"></script>
     <script src="/js/OrbitControls.js"></script>
     <script src="/js/Capsule.js"></script>
     <script src="/js/Lensflare.js"></script>
@@ -245,20 +250,19 @@
         <div class="container">
           <button class="button sidebar-open-map"><i class="fa fa-upload"></i> Open Map</button>
           <br>
-          <label for="saveMap" class="button"><i class="fa fa-download"></i> Save Map</label>
-          <input type="file" id="saveMap" hidden>
+          <button class="button sidebar-save-map"><i class="fa fa-download"></i> Save Map</button>
           <br>
           <button class="button"><i class="fa fa-cloud-upload"></i> Publish Map</button>
         </div>
         <div class="sidebar-header">World</div>
         <div class="container">
           <label for="setSky" class="button"><i class="fa fa-plus"></i> Set Sky</label>
-          <input type="file" id="setSky" hidden>
+          <input type="file" id="setSky" onchange="setSky(this.files[0])" accept=".png,.jpg,.jpeg,.hdr" hidden>
         </div>
         <div class="sidebar-header">Objects</div>
         <div class="container">
-          <label for="importMap" class="button"><i class="fa fa-plus"></i> Import GLTF</label>
-          <input type="file" id="importMap" hidden>
+          <label for="importMap" class="button"><i class="fa fa-plus"></i> Import Models</label>
+          <input type="file" id="importMap" onchange="importModels(this.files)" multiple accept=".glb,.gltf" hidden>
           <br>
           <button class="button"><i class="fa fa-plus"></i> Add Object</button>
         </div>
@@ -294,7 +298,7 @@
         <hr>
         To begin editing, choose a base map to edit on. If you already have a .map file saved from before, you can upload it and pick up where you left off.
         <hr>
-        Once you've imported a map, do anything you want. You can add a variety of objects, change their material settings, and edit existing objects.
+        Once you've loaded a map, do anything you want. You can add a variety of objects, change their material settings, and edit existing objects.
         <hr>
         Drag your cursor in the editor to rotate the camera. Use the arrow keys to navigate.
         <hr>
@@ -318,13 +322,15 @@
         // gamepadMenuControls.disableCursor();
       }
       document.addEventListener("click", function(event) {
-        if (event.target.className.includes("window-close")) {
+        if (event.target.classList.contains("window-close")) {
           closeWindow();
-        } else if (event.target.className.includes("open-map")) {
+        } else if (event.target.classList.contains("sidebar-open-map")) {
           sidebar.openMap();
-        } else if (event.target.className.includes("map-container")) {
-          openMap(event.target.dataset.map);
+        } else if (event.target.classList.contains("sidebar-save-map")) {
+          sidebar.saveMap();
+        } else if (event.target.classList.contains("map-container")) {
           closeWindow();
+          openMap(event.target.dataset.map);
         }
       });
 
@@ -348,6 +354,8 @@
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.type = THREE.VSMShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      let gltfLoader = new THREE.GLTFLoader();
+      let gltfExporter = new THREE.GLTFExporter();
       let textureLoader = new THREE.TextureLoader();
       let lensflare = new THREE.Lensflare();
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare0.png"), 700, 0.0));
@@ -359,12 +367,6 @@
         const clockDelta = clock.getDelta();
         const deltaTime = Math.min(0.04, clockDelta) / 4;
         const time = Date.now();
-        for (let i = 0; i < 4; i++) {
-        //   utils.physics.controls(deltaTime, clockDelta, time);
-        //   utils.physics.updatePlayer(deltaTime);
-        //   utils.players.update(i);
-        }
-        // TWEEN.update();
         renderer.render(scene, camera);
         requestAnimationFrame(animate);
       }
@@ -378,18 +380,10 @@
       onWindowResize();
       window.addEventListener("resize", onWindowResize);
 
-      function openMap(mapName) {
+      function openMap(mapName, custom = false) {
         Notiflix.Block.circle(".editor");
         for (let i = scene.children.length; i >= 0; i--) {
           scene.remove(scene.children[i]);
-        }
-        function next() {
-          directionalLight.add(lensflare);
-          scene.add(directionalLight);
-          scene.add(ambientLight);
-          scene.add(map);
-          renderer.shadowMap.needsUpdate = true;
-          Notiflix.Block.remove(".editor");
         }
         directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
         ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
@@ -406,8 +400,24 @@
         directionalLight.shadow.radius = 2;
         directionalLight.shadow.bias = -0.00006;
         controls.reset();
-        new THREE.GLTFLoader().load("/models/maps/" + mapName + ".glb", function(model) {
-          map = model.scene;
+        function next() {
+          map.traverse(child => {
+            if (child.userData.isCustomSky) {
+              scene.remove(child);
+              sky.material.map = child.material.map;
+              sky.material.map.encoding = THREE.LinearEncoding;
+              sky.material.map.needsUpdate = true;
+              sky.userData.isCustomSky = true;
+            }
+          });
+          directionalLight.add(lensflare);
+          scene.add(directionalLight);
+          scene.add(ambientLight);
+          scene.add(map);
+          renderer.shadowMap.needsUpdate = true;
+          Notiflix.Block.remove(".editor");
+        }
+        function setEnvironment(mapName) {
           if (mapName == "Cargo_Port") {
             camera.position.set(-8, 5, 15);
             camera.lookAt(0, 0, 0);
@@ -608,31 +618,66 @@
               scene.add(sky);
               next();
             });
-          } else {
-            camera.position.set(-20, 5, 20);
-            camera.lookAt(0, 0, 0);
-            textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
-              map.traverse(child => {
-                child.frustumCulled = false;
+          }
+        }
+        if (custom) {
+          let reader = new FileReader();
+          reader.onload = function(event) {
+            let mapData = JSON.parse(event.target.result);
+            let blob = new Blob([mapData.data], { type: "text/plain" });
+            let url = URL.createObjectURL(blob);
+            gltfLoader.load(url, function(model) {
+              map = model.scene;
+              setEnvironment(mapData.baseMap);
+            });
+          };
+          reader.readAsText(mapName);
+        } else {
+          data.currentMap = mapName;
+          gltfLoader.load("/models/maps/" + mapName + ".glb", function(model) {
+            map = model.scene;
+            setEnvironment(mapName);
+          });
+        }
+      }
+      function uploadMap(file) {
+        closeWindow();
+        openMap(file, true);
+      }
+      function setSky(file) {
+        let reader = new FileReader();
+        reader.onload = function(event) {
+          textureLoader.load(event.target.result, function(texture) {
+            sky.material.map = texture;
+            sky.material.map.encoding = THREE.LinearEncoding;
+            sky.material.map.needsUpdate = true;
+            sky.userData.isCustomSky = true;
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+      function importModels(files) {
+        for (let i = 0; i < files.length; i++) {
+          let reader = new FileReader();
+          reader.onload = function(event) {
+            gltfLoader.load(event.target.result, function(model) {
+              model.scene.traverse(child => {
                 if (child.isMesh) {
                   child.castShadow = true;
                   child.receiveShadow = true;
-                  if (child.material.map) child.material.map.anisotropy = 4;
                 }
               });
-              sky = new THREE.Mesh(new THREE.SphereGeometry(300, 25, 25), new THREE.MeshBasicMaterial({
-                color: 0xffffff,
-                map: skyTexture,
-                side: THREE.BackSide
-              }));
-              scene.add(sky);
-              next();
+              scene.add(model.scene);
+              renderer.shadowMap.needsUpdate = true;
             });
-          }
-        });
+          };
+          reader.readAsDataURL(files[i]);
+        }
       }
-      openMap("Cargo_Port");
 
+      let data = {
+        currentMap: null
+      };
       let sidebar = {
         openMap: function() {
           openWindow("Open Map", `
@@ -647,10 +692,37 @@
             <div class="map-container" data-map="Vertex" style="background-image: url(/images/map-previews/Vertex.png)">Vertex</div>
             <div class="map-container" data-map="Apex" style="background-image: url(/images/map-previews/Apex.png)">Apex</div>
           </div>
-          <div class="upload-map-wrapper">Click or drop .map file here</div>
+          <label for="uploadMap" class="upload-map-wrapper">Click or drop .map file here</label>
+          <input type="file" id="uploadMap" onchange="uploadMap(this.files[0])" accept=".map" hidden>
           `);
+        },
+        saveMap: function() {
+          scene.remove(directionalLight);
+          scene.remove(ambientLight);
+          gltfExporter.parse(scene, function(result) {
+						let mapData = JSON.stringify(result, null, 2);
+            let blob = new Blob([JSON.stringify({
+              baseMap: data.currentMap,
+              data: mapData
+            })], { type: "text/plain" });
+            let link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Untitled.map";
+            link.click();
+            scene.add(directionalLight);
+            scene.add(ambientLight);
+          }, function(error) {
+            // Show error here
+          }, {
+            trs: false,
+            onlyVisible: true,
+            binary: false,
+            maxTextureSize: 4096
+          });
         }
-      }
+      };
+
+      openMap("Cargo_Port");
     </script>
   </body>
 </html>
