@@ -71,6 +71,9 @@
         padding-top: 20px;
         padding-bottom: 10px;
       }
+      .sidebar .container:last-child {
+        border-bottom: none;
+      }
       .editor {
         flex: 4;
       }
@@ -103,14 +106,9 @@
         border: none;
         border: 1px solid #aaa;
         background: #ddd;
-        -moz-appearance: textfield;
         outline: none !important;
         padding: 4px;
         font-size: 14px;
-      }
-      .transforms-input::-webkit-inner-spin-button, .transforms-input::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
       }
       .window {
         position: absolute;
@@ -229,8 +227,21 @@
         text-align: left;
         border: 20px solid #fff;
       }
-      .fa {
+      .button .fa {
         pointer-events: none !important;
+      }
+      .sidebar-go-back {
+        position: absolute;
+        left: 20px;
+        margin-top: 2px;
+        padding: 0 5px;
+      }
+      .sidebar-go-back:hover {
+        outline: 1px solid #000;
+      }
+      .sidebar-go-back:active {
+        background: #ddd;
+        outline: none;
       }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -245,53 +256,7 @@
     <script src="/js/Lensflare.js"></script>
     <div class="window" data-gamepad-scrollable></div>
     <div class="wrapper">
-      <div class="sidebar">
-        <div class="sidebar-header">Map Options</div>
-        <div class="container">
-          <button class="button sidebar-open-map"><i class="fa fa-upload"></i> Open Map</button>
-          <br>
-          <button class="button sidebar-save-map"><i class="fa fa-download"></i> Save Map</button>
-          <br>
-          <button class="button"><i class="fa fa-cloud-upload"></i> Publish Map</button>
-        </div>
-        <div class="sidebar-header">World</div>
-        <div class="container">
-          <label for="setSky" class="button"><i class="fa fa-plus"></i> Set Sky</label>
-          <input type="file" id="setSky" onchange="setSky(this.files[0])" accept=".png,.jpg,.jpeg,.hdr" hidden>
-        </div>
-        <div class="sidebar-header">Objects</div>
-        <div class="container">
-          <label for="importMap" class="button"><i class="fa fa-plus"></i> Import Models</label>
-          <input type="file" id="importMap" onchange="importModels(this.files)" multiple accept=".glb,.gltf" hidden>
-          <br>
-          <button class="button"><i class="fa fa-plus"></i> Add Object</button>
-        </div>
-        <div class="sidebar-header">Transforms</div>
-        <div class="container">
-          <div class="transforms-container">
-            <div class="transforms-header">Position</div>
-            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
-          </div>
-          <div class="transforms-container">
-            <div class="transforms-header">Rotation</div>
-            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
-          </div>
-          <div class="transforms-container">
-            <div class="transforms-header">Scale</div>
-            <input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000"><input type="number" class="transforms-input" value="0.000">
-          </div>
-        </div>
-        <div class="sidebar-header">Material</div>
-        <div class="container">
-          <select class="select" value="MeshBasicMaterial">
-            <option value="MeshStandardMaterial">Standard</option>
-            <option value="MeshBasicMaterial">Basic</option>
-          </select>
-          <br>
-          <button class="button">Upload Texture</button>
-          <button class="button">Remove Texture</button>
-        </div>
-      </div>
+      <div class="sidebar"></div>
       <div class="editor"></div>
       <div class="tutorial">
         Welcome to Forge! Here you can build your own maps and publish them, then play with other people on your very own maps!
@@ -321,6 +286,7 @@
         if (removeLoading) Notiflix.Loading.remove();
         // gamepadMenuControls.disableCursor();
       }
+      let keyStates = {};
       document.addEventListener("click", function(event) {
         if (event.target.classList.contains("window-close")) {
           closeWindow();
@@ -331,7 +297,49 @@
         } else if (event.target.classList.contains("map-container")) {
           closeWindow();
           openMap(event.target.dataset.map);
+        } else if (event.target.classList.contains("sidebar-add-object")) {
+          sidebar.setLayout(1);
+        } else if (event.target.classList.contains("sidebar-go-back")) {
+          sidebar.setLayout(0);
+        } else if (event.target.classList.contains("sidebar-add-object-button")) {
+          sidebar.addObject(event.target.dataset.object);
+        } else if (event.target.classList.contains("sidebar-edit-object")) {
+          sidebar.setLayout(2);
+        } else if (event.target.classList.contains("sidebar-clone-object")) {
+          sidebar.cloneObject();
+        } else if (event.target.classList.contains("sidebar-delete-object")) {
+          sidebar.deleteObject();
+        } else if (event.target.classList.contains("transforms-input")) {
+          if (!event.target.classList.contains("focused")) {
+            let focusedInput = document.querySelector(".transforms-input.focused");
+            if (focusedInput) focusedInput.classList.remove("focused"), focusedInput.blur();
+            event.target.classList.add("focused");
+            event.target.select();
+          }
         }
+      });
+      document.addEventListener("blur", function(event) {
+        if (event.target == document) return;
+        if (event.target.classList.contains("transforms-input")) {
+          event.target.classList.remove("focused");
+        }
+      });
+      document.addEventListener("change", function(event) {
+        if (event.target.classList.contains("transforms-input")) {
+          applyTransforms();
+          let focusedInput = document.querySelector(".transforms-input.focused");
+          if (focusedInput) focusedInput.classList.remove("focused"), focusedInput.blur();
+        }
+      });
+      document.addEventListener("keydown", function(event) {
+        keyStates[event.code] = true;
+        if (keyStates["ControlLeft"] && keyStates["KeyA"]) sidebar.selectAllObjects();
+        if (!event.repeat) {
+          if (event.key == "Backspace" && document.activeElement == renderer.domElement && data.currentObjectFocused) sidebar.deleteObject(data.currentObjectFocused);
+        }
+      });
+      document.addEventListener("keyup", function(event) {
+        keyStates[event.code] = false;
       });
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -362,6 +370,7 @@
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare1.png"), 200, 0.25));
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare3.png"), 60, 0.6));
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/hexangle.png"), 70, 1.0));
+      let raycaster = new THREE.Raycaster();
 
       function animate(now) {
         const clockDelta = clock.getDelta();
@@ -414,7 +423,7 @@
           scene.add(directionalLight);
           scene.add(ambientLight);
           scene.add(map);
-          renderer.shadowMap.needsUpdate = true;
+          sidebar.bakeShadows();
           Notiflix.Block.remove(".editor");
         }
         function setEnvironment(mapName) {
@@ -543,7 +552,6 @@
               directionalLight.shadow.radius = 1;
               ambientLight.intensity = .2;
               ambientLight.color.setHex(0xff5500);
-              renderer.shadowMap.needsUpdate = true;
               map.traverse(child => {
                 child.frustumCulled = false;
                 if (child.isMesh) {
@@ -662,23 +670,198 @@
           reader.onload = function(event) {
             gltfLoader.load(event.target.result, function(model) {
               model.scene.traverse(child => {
+                child.userData.isImported = true;
                 if (child.isMesh) {
                   child.castShadow = true;
                   child.receiveShadow = true;
                 }
               });
               scene.add(model.scene);
-              renderer.shadowMap.needsUpdate = true;
+              sidebar.bakeShadows();
+              if (i + 1 >= files.length) {
+                if (files.length == 1) {
+                  Notiflix.Notify.success("Model successfully imported");
+                } else {
+                  Notiflix.Notify.success(`${files.length} models successfully imported.`);
+                }
+              }
             });
           };
           reader.readAsDataURL(files[i]);
         }
       }
+      function highlightObject(object) {
+        if (object.userData.highlighted) return;
+        data.currentObjectHighlighted = object;
+        object.userData.highlighted = true;
+        if (object.userData.focused) return;
+        object.traverse(child => {
+          if (child.material && child.material.emissive) {
+            child.userData.originalMaterial = child.material.clone();
+            child.material = child.userData.originalMaterial.clone();
+            child.material.emissive.setHex(0x111111);
+          }
+        });
+      }
+      function unhighlightObject(object) {
+        if (!object.userData.highlighted) return;
+        data.currentObjectHighlighted = null;
+        object.userData.highlighted = false;
+        if (object.userData.focused) return;
+        object.traverse(child => {
+          if (child.material && child.material.emissive) {
+            child.material = child.userData.originalMaterial.clone();
+          }
+        });
+      }
+      function focusObject(object) {
+        if (object.userData.focused) return;
+        data.currentObjectFocused = object;
+        object.userData.focused = true;
+        object.traverse(child => {
+          if (child.material && child.material.emissive) {
+            child.material = child.userData.originalMaterial.clone();
+            child.material.emissive.setHex(0x2679af);
+          }
+        });
+        sidebar.setLayout(2);
+      }
+      function unfocusObject(object) {
+        data.currentObjectFocused = null;
+        object.userData.focused = false;
+        if (object.userData.highlighted) unhighlightObject(object);
+        object.traverse(child => {
+          if (child.material && child.material.emissive) {
+            child.material = child.userData.originalMaterial.clone();
+          }
+        });
+        sidebar.setLayout(0);
+      }
+      function applyTransforms() {
+        if (data.currentObjectFocused) {
+          let position = new THREE.Vector3(parseFloat(document.querySelector(".transforms-input-position-x").value), parseFloat(document.querySelector(".transforms-input-position-y").value), parseFloat(document.querySelector(".transforms-input-position-z").value));
+          let rotation = new THREE.Euler(THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-x").value)), THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-y").value)), THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-z").value)));
+          let scale = new THREE.Vector3(parseFloat(document.querySelector(".transforms-input-scale-x").value), parseFloat(document.querySelector(".transforms-input-scale-y").value), parseFloat(document.querySelector(".transforms-input-scale-z").value));
+          data.currentObjectFocused.position.copy(position);
+          data.currentObjectFocused.rotation.copy(rotation);
+          data.currentObjectFocused.scale.copy(scale);
+          sidebar.bakeShadows();
+          sidebar.updateTransformsInputs();
+        }
+      }
+      function getSelectableObject(object) {
+        if (object.userData.isImported) {
+          let currentObject = object;
+          while (currentObject.parent.userData.isImported) {
+            currentObject = currentObject.parent;
+          }
+          return currentObject;
+        } else {
+          return object;
+        }
+      }
 
       let data = {
-        currentMap: null
+        currentMap: null,
+        currentObjectHighlighted: null,
+        currentObjectFocused: null
       };
       let sidebar = {
+        setLayout: function(layout) {
+          if (layout == 0) {
+            document.querySelector(".sidebar").innerHTML = `
+            <div class="sidebar-header">Map Options</div>
+            <div class="container">
+              <button class="button sidebar-open-map"><i class="fa fa-upload"></i> Open Map</button>
+              <br>
+              <button class="button sidebar-save-map"><i class="fa fa-download"></i> Save Map</button>
+              <br>
+              <button class="button"><i class="fa fa-cloud-upload"></i> Publish Map</button>
+            </div>
+            <div class="sidebar-header">World</div>
+            <div class="container">
+              <label for="setSky" class="button"><i class="fa fa-plus"></i> Set Sky</label>
+              <input type="file" id="setSky" onchange="setSky(this.files[0])" accept=".png,.jpg,.jpeg,.hdr" hidden>
+            </div>
+            <div class="sidebar-header">Objects</div>
+            <div class="container">
+              <label for="importMap" class="button"><i class="fa fa-plus"></i> Import Models</label>
+              <input type="file" id="importMap" onchange="importModels(this.files)" multiple accept=".glb,.gltf" hidden>
+              <br>
+              <button class="button sidebar-add-object"><i class="fa fa-plus"></i> Add Object</button>
+            </div>
+            `;
+            if (data.currentObjectFocused) {
+              document.querySelector(".sidebar").innerHTML += `
+              <div class="sidebar-header">Selected Object</div>
+              <div class="container">
+                <button class="button sidebar-edit-object">Edit Object <i class="fa fa-angle-right"></i></button>
+              </div>
+              `;
+            }
+          } else if (layout == 1) {
+            document.querySelector(".sidebar").innerHTML = `
+            <div class="sidebar-header"><i class="fa fa-angle-left sidebar-go-back"></i>Add Object</div>
+            <div class="sidebar-header">Structure</div>
+            <div class="container">
+              <button class="button sidebar-add-object-button" data-object="cube">Cube</button>
+              <br>
+              <button class="button sidebar-add-object-button" data-object="ball">Ball</button>
+              <br>
+              <button class="button sidebar-add-object-button" data-object="square">Square</button>
+              <br>
+              <button class="button sidebar-add-object-button" data-object="circle">Circle</button>
+            </div>
+            <div class="sidebar-header">Weapons</div>
+            <div class="container">
+              <button class="button sidebar-add-object-button" data-object="weapon-drop">Weapon Drop</button>
+            </div>
+            <div class="sidebar-header">Vehicles</div>
+            <div class="container">
+              <button class="button sidebar-add-object-button" data-object="jeep">Jeep</button>
+              <br>
+              <button class="button sidebar-add-object-button" data-object="warthog">Warthog</button>
+            </div>
+            <div class="sidebar-header">Spawning</div>
+            <div class="container">
+              <button class="button sidebar-add-object-button" data-object="spawn-point">Spawn Point</button>
+            </div>
+            `;
+          } else if (layout == 2) {
+            document.querySelector(".sidebar").innerHTML = `
+            <div class="sidebar-header"><i class="fa fa-angle-left sidebar-go-back"></i>Object Settings</div>
+            <br>
+            <button class="button sidebar-clone-object">Clone Object</button>
+            <button class="button sidebar-delete-object">Delete Object</button>
+            <div class="sidebar-header">Transforms</div>
+            <div class="container">
+              <div class="transforms-container">
+                <div class="transforms-header">Position</div>
+                <input type="text" class="transforms-input transforms-input-position-x" value="0.000"><input type="text" class="transforms-input transforms-input-position-y" value="0.000"><input type="text" class="transforms-input transforms-input-position-z" value="0.000">
+              </div>
+              <div class="transforms-container">
+                <div class="transforms-header">Rotation</div>
+                <input type="text" class="transforms-input transforms-input-rotation-x" value="0.000"><input type="text" class="transforms-input transforms-input-rotation-y" value="0.000"><input type="text" class="transforms-input transforms-input-rotation-z" value="0.000">
+              </div>
+              <div class="transforms-container">
+                <div class="transforms-header">Scale</div>
+                <input type="text" class="transforms-input transforms-input-scale-x" value="0.000"><input type="text" class="transforms-input transforms-input-scale-y" value="0.000"><input type="text" class="transforms-input transforms-input-scale-z" value="0.000">
+              </div>
+            </div>
+            <div class="sidebar-header">Material</div>
+            <div class="container">
+              <select class="select" value="MeshBasicMaterial">
+                <option value="MeshStandardMaterial">Standard</option>
+                <option value="MeshBasicMaterial">Basic</option>
+              </select>
+              <br>
+              <button class="button">Upload Texture</button>
+              <button class="button">Remove Texture</button>
+            </div>
+            `;
+            sidebar.updateTransformsInputs();
+          }
+        },
         openMap: function() {
           openWindow("Open Map", `
           <div class="window-description">Choose from several different FPS5 Maps or upload your own .map file if you saved it from the editor last time.</div>
@@ -697,6 +880,12 @@
           `);
         },
         saveMap: function() {
+          scene.traverse(child => {
+            if (child.userData.originalMaterial) child.material = child.userData.originalMaterial.clone();
+            delete child.userData.highlighted;
+            delete child.userData.focused;
+            delete child.userData.originalMaterial;
+          });
           scene.remove(directionalLight);
           scene.remove(ambientLight);
           gltfExporter.parse(scene, function(result) {
@@ -719,9 +908,104 @@
             binary: false,
             maxTextureSize: 4096
           });
+        },
+        addObject: function(type) {
+          let object = null;
+          if (type == "cube") {
+            object = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+          } else if (type == "ball") {
+            object = new THREE.Mesh(new THREE.SphereGeometry(.5, 32, 16));
+          } else if (type == "square") {
+            object = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
+          } else if (type == "circle") {
+            object = new THREE.Mesh(new THREE.CircleGeometry(.5, 32, 16));
+          }
+          object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); // Change this later to material config function in sidebar
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.position.y = .5;
+          scene.add(object);
+          sidebar.bakeShadows();
+          Notiflix.Notify.success(`Added object '${type}'`);
+        },
+        bakeShadows: function() {
+          renderer.shadowMap.needsUpdate = true;
+        },
+        updateTransformsInputs: function() {
+          if (data.currentObjectFocused) {
+            document.querySelector(".transforms-input-position-x").value = data.currentObjectFocused.position.x.toFixed(3);
+            document.querySelector(".transforms-input-position-y").value = data.currentObjectFocused.position.y.toFixed(3);
+            document.querySelector(".transforms-input-position-z").value = data.currentObjectFocused.position.z.toFixed(3);
+            document.querySelector(".transforms-input-rotation-x").value = THREE.MathUtils.radToDeg(data.currentObjectFocused.rotation.x).toFixed(3) + "°";
+            document.querySelector(".transforms-input-rotation-y").value = THREE.MathUtils.radToDeg(data.currentObjectFocused.rotation.y).toFixed(3) + "°";
+            document.querySelector(".transforms-input-rotation-z").value = THREE.MathUtils.radToDeg(data.currentObjectFocused.rotation.z).toFixed(3) + "°";
+            document.querySelector(".transforms-input-scale-x").value = data.currentObjectFocused.scale.x.toFixed(3);
+            document.querySelector(".transforms-input-scale-y").value = data.currentObjectFocused.scale.y.toFixed(3);
+            document.querySelector(".transforms-input-scale-z").value = data.currentObjectFocused.scale.z.toFixed(3);
+          }
+        },
+        cloneObject: function() {
+          if (data.currentObjectFocused) {
+            let currentObject = data.currentObjectFocused;
+            unfocusObject(currentObject);
+            let clonedObject = currentObject.clone();
+            currentObject.parent.add(clonedObject);
+            highlightObject(clonedObject);
+            focusObject(clonedObject);
+            sidebar.bakeShadows();
+          }
+        },
+        deleteObject: function() {
+          if (data.currentObjectFocused) {
+            data.currentObjectFocused.parent.remove(data.currentObjectFocused);
+            unfocusObject(data.currentObjectFocused);
+            sidebar.bakeShadows();
+            updateMouse();
+          }
         }
       };
 
+      let lastMouseEvent = null;
+      function updateMouse(event) {
+        if (!event) event = lastMouseEvent;
+        lastMouseEvent = event;
+        raycaster.setFromCamera(new THREE.Vector2(((event.clientX - 250) / renderer.domElement.clientWidth) * 2 - 1, -(event.clientY / renderer.domElement.clientHeight) * 2 + 1), camera);
+        let intersections = raycaster.intersectObjects(scene.children);
+        if (intersections[0]) {
+          let object = getSelectableObject(intersections[0].object);
+          if (data.currentObjectHighlighted != null && data.currentObjectHighlighted != object) unhighlightObject(data.currentObjectHighlighted);
+          highlightObject(object);
+        } else {
+          if (data.currentObjectHighlighted != null) unhighlightObject(data.currentObjectHighlighted);
+        }
+      }
+      let originalPosition = [];
+      renderer.domElement.addEventListener("mousemove", updateMouse);
+      renderer.domElement.addEventListener("mousedown", function(event) {
+        originalPosition = [event.pageX, event.pageY];
+      });
+      renderer.domElement.addEventListener("mouseout", function(event) {
+        if (data.currentObjectHighlighted != null) unhighlightObject(data.currentObjectHighlighted);
+      });
+      renderer.domElement.addEventListener("click", function(event) {
+        if (Math.abs(originalPosition[0] - event.pageX) > 1 || Math.abs(originalPosition[1] - event.pageY) > 1) return;
+        raycaster.setFromCamera(new THREE.Vector2(((event.clientX - 250) / renderer.domElement.clientWidth) * 2 - 1, -(event.clientY / renderer.domElement.clientHeight) * 2 + 1), camera);
+        let intersections = raycaster.intersectObjects(scene.children);
+        if (intersections.length > 0 && intersections[0].object != sky) {
+          let object = getSelectableObject(intersections[0].object);
+          if (data.currentObjectFocused == object) {
+            unfocusObject(data.currentObjectFocused);
+            updateMouse(event);
+          } else {
+            if (data.currentObjectFocused != null) unfocusObject(data.currentObjectFocused);
+            focusObject(object);
+          }
+        } else {
+          if (data.currentObjectFocused != null) unfocusObject(data.currentObjectFocused);
+        }
+      });
+
+      sidebar.setLayout(0);
       openMap("Cargo_Port");
     </script>
   </body>
