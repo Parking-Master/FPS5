@@ -333,7 +333,18 @@
       });
       document.addEventListener("keydown", function(event) {
         keyStates[event.code] = true;
-        if (keyStates["ControlLeft"] && keyStates["KeyA"]) sidebar.selectAllObjects();
+        if ((event.ctrlKey || event.metaKey)) {
+          if (keyStates["KeyZ"]) {
+            if (keyStates["ShiftLeft"] || keyStates["ShiftRight"]) {
+              sidebar.redo();
+            } else {
+              sidebar.undo();
+            }
+          }
+          if (event.key == "a") {
+            sidebar.selectAllObjects();
+          }
+        }
         if (!event.repeat) {
           if (event.key == "Backspace" && document.activeElement == renderer.domElement && data.currentObjectFocused) sidebar.deleteObject(data.currentObjectFocused);
         }
@@ -343,7 +354,7 @@
       });
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      const scene = new THREE.Scene();
+      let scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(60, 1440 / 900, 0.1, 5000);
       const clock = new THREE.Clock();
       let controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -424,6 +435,7 @@
           scene.add(ambientLight);
           scene.add(map);
           sidebar.bakeShadows();
+          sidebar.clearHistory();
           Notiflix.Block.remove(".editor");
         }
         function setEnvironment(mapName) {
@@ -653,6 +665,7 @@
         openMap(file, true);
       }
       function setSky(file) {
+        let oldMaterial = sky.material.clone();
         let reader = new FileReader();
         reader.onload = function(event) {
           textureLoader.load(event.target.result, function(texture) {
@@ -742,6 +755,18 @@
           let position = new THREE.Vector3(parseFloat(document.querySelector(".transforms-input-position-x").value), parseFloat(document.querySelector(".transforms-input-position-y").value), parseFloat(document.querySelector(".transforms-input-position-z").value));
           let rotation = new THREE.Euler(THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-x").value)), THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-y").value)), THREE.MathUtils.degToRad(parseFloat(document.querySelector(".transforms-input-rotation-z").value)));
           let scale = new THREE.Vector3(parseFloat(document.querySelector(".transforms-input-scale-x").value), parseFloat(document.querySelector(".transforms-input-scale-y").value), parseFloat(document.querySelector(".transforms-input-scale-z").value));
+          let oldPosition = data.currentObjectFocused.position.clone();
+          let oldQuaternion = data.currentObjectFocused.quaternion.clone();
+          let oldScale = data.currentObjectFocused.scale.clone();
+          sidebar.saveState(data.currentObjectFocused, {
+            type: "transform",
+            prevPosition: data.currentObjectFocused.position.clone(),
+            prevQuaternion: data.currentObjectFocused.quaternion.clone(),
+            prevScale: data.currentObjectFocused.scale.clone(),
+            nextPosition: position,
+            nextQuaternion: new THREE.Quaternion().setFromEuler(rotation),
+            nextScale: scale
+          });
           data.currentObjectFocused.position.copy(position);
           data.currentObjectFocused.rotation.copy(rotation);
           data.currentObjectFocused.scale.copy(scale);
@@ -764,7 +789,9 @@
       let data = {
         currentMap: null,
         currentObjectHighlighted: null,
-        currentObjectFocused: null
+        currentObjectFocused: null,
+        historyUndoStack: [],
+        historyRedoStack: []
       };
       let sidebar = {
         setLayout: function(layout) {
@@ -928,6 +955,29 @@
           sidebar.bakeShadows();
           Notiflix.Notify.success(`Added object '${type}'`);
         },
+        cloneObject: function() {
+          if (data.currentObjectFocused) {
+            let currentObject = data.currentObjectFocused;
+            unfocusObject(currentObject);
+            let clonedObject = currentObject.clone();
+            clonedObject.position.x += .5;
+            clonedObject.position.y += .5;
+            currentObject.parent.add(clonedObject);
+            highlightObject(clonedObject);
+            focusObject(clonedObject);
+            sidebar.bakeShadows();
+            Notiflix.Notify.success("This object has been cloned.");
+          }
+        },
+        deleteObject: function() {
+          if (data.currentObjectFocused) {
+            data.currentObjectFocused.parent.remove(data.currentObjectFocused);
+            unfocusObject(data.currentObjectFocused);
+            sidebar.bakeShadows();
+            updateMouse();
+            Notiflix.Notify.success("This object has been deleted.");
+          }
+        },
         bakeShadows: function() {
           renderer.shadowMap.needsUpdate = true;
         },
@@ -944,27 +994,50 @@
             document.querySelector(".transforms-input-scale-z").value = data.currentObjectFocused.scale.z.toFixed(3);
           }
         },
-        cloneObject: function() {
-          if (data.currentObjectFocused) {
-            let currentObject = data.currentObjectFocused;
-            unfocusObject(currentObject);
-            let clonedObject = currentObject.clone();
-            currentObject.parent.add(clonedObject);
-            highlightObject(clonedObject);
-            focusObject(clonedObject);
-            sidebar.bakeShadows();
-          }
+        undo: function() {
+          const command = data.historyUndoStack.pop();
+          if (!command) return false;
+          command.undo();
+          data.historyRedoStack.push(command);
+          sidebar.bakeShadows();
+          return true;
         },
-        deleteObject: function() {
-          if (data.currentObjectFocused) {
-            data.currentObjectFocused.parent.remove(data.currentObjectFocused);
-            unfocusObject(data.currentObjectFocused);
-            sidebar.bakeShadows();
-            updateMouse();
+        redo: function() {
+          const command = data.historyRedoStack.pop();
+          if (!command) return false;
+          command.execute();
+          data.historyUndoStack.push(command);
+          sidebar.bakeShadows();
+          return true;
+        },
+        saveState: function(object, options) {
+          let command = null;
+          if (options.type == "transform") {
+            function apply(pos, quat, scale) {
+              object.position.copy(pos);
+              object.quaternion.copy(quat);
+              object.scale.copy(scale);
+              object.updateMatrixWorld(true);
+              sidebar.updateTransformsInputs();
+            }
+            function execute() {
+              apply(options.nextPosition, options.nextQuaternion, options.nextScale);
+            }
+            function undo() {
+              apply(options.prevPosition, options.prevQuaternion, options.prevScale);
+            }
+            command = { execute, undo };
           }
+          command.execute();
+          data.historyUndoStack.push(command);
+          data.historyRedoStack = [];
+          if (data.historyUndoStack.length > 100) data.historyUndoStack.shift();
+        },
+        clearHistory: function() {
+          data.historyUndoStack = [];
+          data.historyRedoStack = [];
         }
       };
-
       let lastMouseEvent = null;
       function updateMouse(event) {
         if (!event) event = lastMouseEvent;
