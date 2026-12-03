@@ -243,6 +243,19 @@
         background: #ddd;
         outline: none;
       }
+      .tutorial-close-button {
+        float: right;
+        font-size: 30px;
+        margin: -8px;
+        line-height: 20px;
+      }
+      .tutorial-close-button:hover {
+        outline: 1px solid #000;
+      }
+      .tutorial-close-button:active {
+        background: #ddd;
+        outline: none;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   </head>
@@ -252,6 +265,7 @@
     <script src="/js/GLTFLoader.js"></script>
     <script src="/js/GLTFExporter.js"></script>
     <script src="/js/OrbitControls.js"></script>
+    <script src="/js/TransformControls.js"></script>
     <script src="/js/Capsule.js"></script>
     <script src="/js/Lensflare.js"></script>
     <div class="window" data-gamepad-scrollable></div>
@@ -259,6 +273,7 @@
       <div class="sidebar"></div>
       <div class="editor"></div>
       <div class="tutorial">
+        <div class="tutorial-close-button">&times;</div>
         Welcome to Forge! Here you can build your own maps and publish them, then play with other people on your very own maps!
         <hr>
         To begin editing, choose a base map to edit on. If you already have a .map file saved from before, you can upload it and pick up where you left off.
@@ -309,6 +324,10 @@
           sidebar.cloneObject();
         } else if (event.target.classList.contains("sidebar-delete-object")) {
           sidebar.deleteObject();
+        } else if (event.target.classList.contains("sidebar-clear-world")) {
+          sidebar.clearWorld();
+        } else if (event.target.classList.contains("tutorial-close-button")) {
+          document.querySelector(".tutorial").remove();
         } else if (event.target.classList.contains("transforms-input")) {
           if (!event.target.classList.contains("focused")) {
             let focusedInput = document.querySelector(".transforms-input.focused");
@@ -347,21 +366,64 @@
           }
         }
         if (!event.repeat) {
-          if (event.key == "Backspace" && document.activeElement == renderer.domElement && data.currentObjectFocused) sidebar.deleteObject(data.currentObjectFocused);
+          if (event.key == "Backspace" && document.activeElement.tagName != "INPUT" && data.currentObjectFocused) sidebar.deleteObject(data.currentObjectFocused);
         }
       });
       document.addEventListener("keyup", function(event) {
         keyStates[event.code] = false;
       });
+      function preventDefault(event) {
+        event.preventDefault();
+      }
+      document.addEventListener("dragover", preventDefault);
+      document.addEventListener("dragenter", preventDefault);
+      document.addEventListener("drop", function(event) {
+        event.preventDefault();
+        let files = Object.values(event.dataTransfer.files);
+        let fileExtensions = files.map(file => file.name.split(".").pop());
+        if (fileExtensions.indexOf("map") > -1) {
+          uploadMap(files.filter(file => file.name.split(".").pop() == "map")[0]);
+        } else {
+          importModels(files.filter(function(file) {
+            let fileExtension = file.name.split(".").pop();
+            if (fileExtension == "glb" || fileExtension == "gltf") return file;
+          }));
+        }
+      });
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      let scene = new THREE.Scene();
+      const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(60, 1440 / 900, 0.1, 5000);
       const clock = new THREE.Clock();
       let controls = new THREE.OrbitControls(camera, renderer.domElement);
+      let transformControls = new THREE.TransformControls(camera, renderer.domElement);
       controls.isLocked = false;
       controls.minDistance = 1;
       controls.maxDistance = 500;
+      transformControls.setSize(.6);
+      transformControls.setColors(0xffffff, 0xffffff, 0xffffff, 0x28ac0);
+      transformControls.addEventListener("change", function(event) {
+        sidebar.updateTransformsInputs();
+      });
+      transformControls.addEventListener("dragging-changed", function(event) {
+        controls.enabled = !event.value;
+        if (!event.value) sidebar.bakeShadows();
+        if (event.value) {
+          data.prevFocusedObjectPosition = data.currentObjectFocused.position.clone();
+          data.prevFocusedObjectQuaternion = data.currentObjectFocused.quaternion.clone();
+          data.prevFocusedObjectScale = data.currentObjectFocused.scale.clone();
+        } else {
+          sidebar.saveState(data.currentObjectFocused, {
+            type: "transform",
+            prevPosition: data.prevFocusedObjectPosition,
+            prevQuaternion: data.prevFocusedObjectQuaternion,
+            prevScale: data.prevFocusedObjectScale,
+            nextPosition: data.currentObjectFocused.position.clone(),
+            nextQuaternion: data.currentObjectFocused.quaternion.clone(),
+            nextScale: data.currentObjectFocused.scale.clone()
+          });
+        }
+      });
 
       renderer.setClearColor(0xcccccc);
       camera.rotation.order = "YXZ";
@@ -383,6 +445,8 @@
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/flare3.png"), 60, 0.6));
       lensflare.addElement(new THREE.LensflareElement(textureLoader.load("/images/assets/skies/lensflare/hexangle.png"), 70, 1.0));
       let raycaster = new THREE.Raycaster();
+      let map = null;
+      let sky = null;
 
       function animate(now) {
         const clockDelta = clock.getDelta();
@@ -403,9 +467,7 @@
 
       function openMap(mapName, custom = false) {
         Notiflix.Block.circle(".editor");
-        for (let i = scene.children.length; i >= 0; i--) {
-          scene.remove(scene.children[i]);
-        }
+        clearWorld();
         directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
         ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
         directionalLight.position.set(30, 60, -30);
@@ -436,8 +498,9 @@
           scene.add(ambientLight);
           scene.add(map);
           sidebar.bakeShadows();
-          sidebar.clearHistory();
           Notiflix.Block.remove(".editor");
+          updateMouse();
+          if (custom) Notiflix.Notify.success("Your map has been imported.");
         }
         function setEnvironment(mapName) {
           if (mapName == "Cargo_Port") {
@@ -707,6 +770,15 @@
           reader.readAsDataURL(files[i]);
         }
       }
+      function clearWorld(everything = true) {
+        data.historyUndoStack = [];
+        data.historyRedoStack = [];
+        for (let i = scene.children.length; i >= 0; i--) {
+          if (everything || (scene.children[i] != sky && scene.children[i] != directionalLight && scene.children[i] != ambientLight)) {
+            scene.remove(scene.children[i]);
+          }
+        }
+      }
       function highlightObject(object) {
         if (object.userData.highlighted) return;
         data.currentObjectHighlighted = object;
@@ -742,6 +814,10 @@
           }
         });
         sidebar.setLayout(2);
+			  transformControls.attach(object);
+        let gizmo = transformControls.getHelper();
+        gizmo.type = "TransformControls";
+				scene.add(gizmo);
       }
       function unfocusObject(object) {
         data.currentObjectFocused = null;
@@ -753,6 +829,9 @@
           }
         });
         sidebar.setLayout(0);
+			  transformControls.detach(object);
+        let gizmo = transformControls.getHelper();
+        scene.remove(gizmo);
       }
       function applyTransforms() {
         if (data.currentObjectFocused) {
@@ -793,6 +872,9 @@
         currentMap: null,
         currentObjectHighlighted: null,
         currentObjectFocused: null,
+        prevFocusedObjectPosition: null,
+        prevFocusedObjectQuaternion: null,
+        prevFocusedObjectScale: null,
         historyUndoStack: [],
         historyRedoStack: []
       };
@@ -812,6 +894,7 @@
             <div class="container">
               <label for="setSky" class="button"><i class="fa fa-plus"></i> Set Sky</label>
               <input type="file" id="setSky" onchange="setSky(this.files[0])" accept=".png,.jpg,.jpeg,.hdr" hidden>
+              <button class="button sidebar-clear-world"><i class="fa fa-trash"></i> Clear World</button>
             </div>
             <div class="sidebar-header">Objects</div>
             <div class="container">
@@ -910,6 +993,7 @@
           `);
         },
         saveMap: function() {
+          if (data.currentObjectFocused) unfocusObject(data.currentObjectFocused);
           scene.traverse(child => {
             if (child.userData.originalMaterial) child.material = child.userData.originalMaterial.clone();
             delete child.userData.highlighted;
@@ -965,7 +1049,10 @@
           if (data.currentObjectFocused) {
             let currentObject = data.currentObjectFocused;
             unfocusObject(currentObject);
+            let userData = currentObject.userData;
+            currentObject.userData = {};
             let clonedObject = currentObject.clone();
+            currentObject.userData = userData;
             clonedObject.position.x += .5;
             clonedObject.position.y += .5;
             sidebar.saveState(currentObject, {
@@ -988,6 +1075,12 @@
             updateMouse();
             Notiflix.Notify.success("This object has been deleted.");
           }
+        },
+        clearWorld: function() {
+          Notiflix.Report.warning("Warning","This will delete every object in your world, including the default map. Are you sure you want to continue? You can't undo this.", "Continue", function() {
+            clearWorld(false);
+            Notiflix.Notify.success("The world has been cleared.");
+          }, { borderRadius: 0 });
         },
         bakeShadows: function() {
           renderer.shadowMap.needsUpdate = true;
@@ -1081,18 +1174,20 @@
           data.historyUndoStack.push(command);
           data.historyRedoStack = [];
           if (data.historyUndoStack.length > 100) data.historyUndoStack.shift();
-        },
-        clearHistory: function() {
-          data.historyUndoStack = [];
-          data.historyRedoStack = [];
         }
       };
       let lastMouseEvent = null;
       function updateMouse(event) {
-        if (!event) event = lastMouseEvent;
+        if (!event) {
+          if (lastMouseEvent) {
+            event = lastMouseEvent;
+          } else {
+            return;
+          }
+        }
         lastMouseEvent = event;
         raycaster.setFromCamera(new THREE.Vector2(((event.clientX - 250) / renderer.domElement.clientWidth) * 2 - 1, -(event.clientY / renderer.domElement.clientHeight) * 2 + 1), camera);
-        let intersections = raycaster.intersectObjects(scene.children);
+        let intersections = raycaster.intersectObjects(scene.children.filter(child => child.type != "TransformControls"));
         if (intersections[0]) {
           let object = getSelectableObject(intersections[0].object);
           if (data.currentObjectHighlighted != null && data.currentObjectHighlighted != object) unhighlightObject(data.currentObjectHighlighted);
@@ -1112,7 +1207,7 @@
       renderer.domElement.addEventListener("click", function(event) {
         if (Math.abs(originalPosition[0] - event.pageX) > 1 || Math.abs(originalPosition[1] - event.pageY) > 1) return;
         raycaster.setFromCamera(new THREE.Vector2(((event.clientX - 250) / renderer.domElement.clientWidth) * 2 - 1, -(event.clientY / renderer.domElement.clientHeight) * 2 + 1), camera);
-        let intersections = raycaster.intersectObjects(scene.children);
+        let intersections = raycaster.intersectObjects(scene.children.filter(child => child.type != "TransformControls"));
         if (intersections.length > 0 && intersections[0].object != sky) {
           let object = getSelectableObject(intersections[0].object);
           if (data.currentObjectFocused == object) {
