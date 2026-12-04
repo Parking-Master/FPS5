@@ -92,7 +92,7 @@
         position: relative;
         width: 100%;
       }
-      .transforms-header {
+      .sidebar-subheader {
         position: relative;
         font-size: 14px;
         margin: 10px 0;
@@ -167,7 +167,7 @@
         width: 70px !important;
         height: 70px !important;
       }
-      .map-container {
+      .preview-container {
         position: relative;
         width: 120px;
         height: 70px;
@@ -188,10 +188,10 @@
         margin-bottom: 10px;
         cursor: pointer;
       }
-      .map-container:hover {
+      .preview-container:hover {
         box-shadow: inset 0 0 80px rgba(255, 255, 255, .8);
       }
-      .map-container:active {
+      .preview-container:active {
         box-shadow: inset 0 0 80px rgba(255, 255, 255, 1);
       }
       .window-description {
@@ -205,7 +205,7 @@
         border-color: #eabb23;
         color: #a88618;
       }
-      .upload-map-wrapper {
+      .upload-wrapper {
         background: #eee;
         color: #000;
         border: 2px solid #ccc;
@@ -246,7 +246,7 @@
       .tutorial-close-button {
         float: right;
         font-size: 30px;
-        margin: -8px;
+        margin: -16px;
         line-height: 20px;
       }
       .tutorial-close-button:hover {
@@ -255,6 +255,15 @@
       .tutorial-close-button:active {
         background: #ddd;
         outline: none;
+      }
+      .sidebar-texture-preview {
+        position: relative;
+        width: 140px;
+        height: 80px;
+        background-size: cover;
+        box-sizing: border-box;
+        border: 3px solid #ddd;
+        margin: 10px auto;
       }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -268,6 +277,7 @@
     <script src="/js/TransformControls.js"></script>
     <script src="/js/Capsule.js"></script>
     <script src="/js/Lensflare.js"></script>
+    <script src="/js/jscolor.js"></script>
     <div class="window" data-gamepad-scrollable></div>
     <div class="wrapper">
       <div class="sidebar"></div>
@@ -286,6 +296,9 @@
       </div>
     </div>
     <script>
+      jscolor.presets.default = {
+        alpha: "1"
+      };
       Notiflix.Loading.init({ svgColor: "#fff" });
       function openWindow(title, content) {
         Notiflix.Loading.circle();
@@ -312,6 +325,9 @@
         } else if (event.target.classList.contains("map-container")) {
           closeWindow();
           openMap(event.target.dataset.map);
+        } else if (event.target.classList.contains("texture-container")) {
+          closeWindow();
+          changeTexture(event.target.dataset.texture);
         } else if (event.target.classList.contains("sidebar-add-object")) {
           sidebar.setLayout(1);
         } else if (event.target.classList.contains("sidebar-go-back")) {
@@ -326,6 +342,8 @@
           sidebar.deleteObject();
         } else if (event.target.classList.contains("sidebar-clear-world")) {
           sidebar.clearWorld();
+        } else if (event.target.classList.contains("sidebar-change-texture")) {
+          sidebar.changeTexture();
         } else if (event.target.classList.contains("tutorial-close-button")) {
           document.querySelector(".tutorial").remove();
         } else if (event.target.classList.contains("transforms-input")) {
@@ -400,8 +418,9 @@
       controls.isLocked = false;
       controls.minDistance = 1;
       controls.maxDistance = 500;
-      transformControls.setSize(.6);
-      transformControls.setColors(0xffffff, 0xffffff, 0xffffff, 0x28ac0);
+      transformControls.setSize(.8);
+      transformControls.setColors(0xfccd11, 0x0073a0, 0xfccd11, 0xdddddd);
+      transformControls.setTranslationSnap(.1);
       transformControls.addEventListener("change", function(event) {
         sidebar.updateTransformsInputs();
       });
@@ -779,6 +798,55 @@
           }
         }
       }
+      function selectMaterial(type) {
+        let object = data.currentObjectFocused;
+        unfocusObject(object);
+        if (type == "other" && object.userData.defaultMaterial) {
+          object.material = object.userData.defaultMaterial.clone();
+        } else {
+          object.material = new THREE[type]();
+        }
+        object.userData.originalMaterial = object.material.clone();
+        focusObject(object);
+      }
+      function setMaterialOption(option, value) {
+        let object = data.currentObjectFocused;
+        unfocusObject(object);
+        if (option == "color") {
+          object.material.color.set(new THREE.Color(value));
+        }
+        object.userData.originalMaterial = object.material.clone();
+        focusObject(object);
+      }
+      function textureToURL(texture) {
+        let cachedURL = data.textureURLCache[texture.uuid];
+        if (cachedURL) return cachedURL;
+        const canvas = document.createElement("canvas");
+        canvas.width = 140;
+        canvas.height = 140;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(texture.image, 0, 0, 140, 140);
+        const url = canvas.toDataURL();
+        if (Object.keys(data.textureURLCache).length > 5) data.textureURLCache = {};
+        data.textureURLCache[texture.uuid] = url;
+        return url;
+      }
+      function changeTexture(textureName, custom = false) {
+        function next(texture) {
+          let object = data.currentObjectFocused;
+          unfocusObject(object);
+          object.material.map = texture;
+          object.userData.originalMaterial = object.material.clone();
+          focusObject(object);
+        }
+        if (custom) {
+          let reader = new FileReader();
+          reader.onload = event => textureLoader.load(event.target.result, next);
+          reader.readAsDataURL(textureName);
+        } else {
+          textureLoader.load(`/images/forge-textures/${textureName}.jpg`, next);
+        }
+      }
       function highlightObject(object) {
         if (object.userData.highlighted) return;
         data.currentObjectHighlighted = object;
@@ -876,7 +944,8 @@
         prevFocusedObjectQuaternion: null,
         prevFocusedObjectScale: null,
         historyUndoStack: [],
-        historyRedoStack: []
+        historyRedoStack: [],
+        textureURLCache: {}
       };
       let sidebar = {
         setLayout: function(layout) {
@@ -949,46 +1018,72 @@
             <div class="sidebar-header">Transforms</div>
             <div class="container">
               <div class="transforms-container">
-                <div class="transforms-header">Position</div>
+                <div class="sidebar-subheader">Position</div>
                 <input type="text" class="transforms-input transforms-input-position-x" value="0.000"><input type="text" class="transforms-input transforms-input-position-y" value="0.000"><input type="text" class="transforms-input transforms-input-position-z" value="0.000">
               </div>
               <div class="transforms-container">
-                <div class="transforms-header">Rotation</div>
+                <div class="sidebar-subheader">Rotation</div>
                 <input type="text" class="transforms-input transforms-input-rotation-x" value="0.000"><input type="text" class="transforms-input transforms-input-rotation-y" value="0.000"><input type="text" class="transforms-input transforms-input-rotation-z" value="0.000">
               </div>
               <div class="transforms-container">
-                <div class="transforms-header">Scale</div>
+                <div class="sidebar-subheader">Scale</div>
                 <input type="text" class="transforms-input transforms-input-scale-x" value="0.000"><input type="text" class="transforms-input transforms-input-scale-y" value="0.000"><input type="text" class="transforms-input transforms-input-scale-z" value="0.000">
               </div>
             </div>
-            <div class="sidebar-header">Material</div>
-            <div class="container">
-              <select class="select" value="MeshBasicMaterial">
-                <option value="MeshStandardMaterial">Standard</option>
-                <option value="MeshBasicMaterial">Basic</option>
-              </select>
-              <br>
-              <button class="button">Upload Texture</button>
-              <button class="button">Remove Texture</button>
-            </div>
             `;
+            let object = data.currentObjectFocused;
+            if (object.material) {
+              document.querySelector(".sidebar").innerHTML += `
+              <div class="sidebar-header">Material</div>
+              <div class="container">
+                <div class="sidebar-subheader">Type</div>
+                <select class="select button sidebar-material-type" value="MeshStandardMaterial" onchange="selectMaterial(this.value)">
+                  <option value="MeshStandardMaterial">Standard</option>
+                  <option value="MeshBasicMaterial">Basic</option>
+                </select>
+                <br>
+                <div class="sidebar-subheader">Color</div>
+                <input class="button" data-jscolor="{}" value="#${object.material.color.getHexString()}" onchange="setMaterialOption('color', this.value)">
+                <br>
+                <div class="sidebar-subheader">Image Texture</div>
+                ${object.material.map ? `<div class="sidebar-texture-preview" style="background-image: url(${textureToURL(object.material.map)})"></div>` : ""}
+                <button class="button sidebar-change-texture">${object.material.map ? "Change" : "Add"} Texture</button>
+                <button class="button sidebar-delete-texture"">Delete Texture</button>
+              </div>
+              `;
+              jscolor.install();
+              function addOther(initial = false) {
+                document.querySelector(".sidebar-material-type").innerHTML += `
+                <option value="other">Other</option>
+                `;
+                if (initial) {
+                  document.querySelector(".sidebar-material-type").value = "other";
+                  object.userData.defaultMaterial = object.userData.originalMaterial.clone();
+                }
+              }
+              let type = object.material.type;
+              document.querySelector(".sidebar-material-type").value = type;
+              let nonStandardType = !/\b(MeshStandardMaterial|MeshBasicMaterial)\b/.test(type);
+              if (object.userData.defaultMaterial || nonStandardType) addOther(nonStandardType);
+            }
             sidebar.updateTransformsInputs();
           }
+          document.querySelector(".sidebar").scrollTop = 0;
         },
         openMap: function() {
           openWindow("Open Map", `
           <div class="window-description">Choose from several different FPS5 Maps or upload your own .map file if you saved it from the editor last time.</div>
           <div class="window-description window-description-warning">Warning: Opening a new map will clear everything currently in the editor.</div>
-          <div class="map-container-wrapper">
-            <div class="map-container" data-map="Cargo_Port" style="background-image: url(/images/map-previews/Cargo_Port.png)">Cargo Port</div>
-            <div class="map-container" data-map="Lihid" style="background-image: url(/images/map-previews/Lihid.png)">Lihid</div>
-            <div class="map-container" data-map="Standoff" style="background-image: url(/images/map-previews/Standoff.png)">Standoff</div>
-            <div class="map-container" data-map="Haven" style="background-image: url(/images/map-previews/Haven.png)">Haven</div>
-            <div class="map-container" data-map="Abandoned_City" style="background-image: url(/images/map-previews/Abandoned_City.png)">Abandoned City</div>
-            <div class="map-container" data-map="Vertex" style="background-image: url(/images/map-previews/Vertex.png)">Vertex</div>
-            <div class="map-container" data-map="Apex" style="background-image: url(/images/map-previews/Apex.png)">Apex</div>
+          <div class="preview-container-wrapper">
+            <div class="map-container preview-container" data-map="Cargo_Port" style="background-image: url(/images/map-previews/Cargo_Port.png)">Cargo Port</div>
+            <div class="map-container preview-container" data-map="Lihid" style="background-image: url(/images/map-previews/Lihid.png)">Lihid</div>
+            <div class="map-container preview-container" data-map="Standoff" style="background-image: url(/images/map-previews/Standoff.png)">Standoff</div>
+            <div class="map-container preview-container" data-map="Haven" style="background-image: url(/images/map-previews/Haven.png)">Haven</div>
+            <div class="map-container preview-container" data-map="Abandoned_City" style="background-image: url(/images/map-previews/Abandoned_City.png)">Abandoned City</div>
+            <div class="map-container preview-container" data-map="Vertex" style="background-image: url(/images/map-previews/Vertex.png)">Vertex</div>
+            <div class="map-container preview-container" data-map="Apex" style="background-image: url(/images/map-previews/Apex.png)">Apex</div>
           </div>
-          <label for="uploadMap" class="upload-map-wrapper">Click or drop .map file here</label>
+          <label for="uploadMap" class="upload-wrapper">Click or drop .map file here</label>
           <input type="file" id="uploadMap" onchange="uploadMap(this.files[0])" accept=".map" hidden>
           `);
         },
@@ -999,6 +1094,7 @@
             delete child.userData.highlighted;
             delete child.userData.focused;
             delete child.userData.originalMaterial;
+            delete child.userData.defaultMaterial;
             delete child.userData.parent;
           });
           scene.remove(directionalLight);
@@ -1075,6 +1171,26 @@
             updateMouse();
             Notiflix.Notify.success("This object has been deleted.");
           }
+        },
+        changeTexture: function() {
+          openWindow("Change Texture", `
+          <div class="window-description">Choose from a variety of game-ready textures or upload your own. We support JPEG and PNG files.</div>
+          <label for="uploadTexture" class="upload-wrapper">Click or drop image file here</label>
+          <input type="file" id="uploadTexture" onchange="changeTexture(this.files[0], true)" accept=".png,.jpg,.jpeg" hidden>
+          <br>
+          <div class="preview-container-wrapper">
+            <div class="texture-container preview-container" data-texture="sandstone" style="background-image: url(/images/forge-textures/sandstone.jpg)">Sandstone</div>
+            <div class="texture-container preview-container" data-texture="metal-bricks" style="background-image: url(/images/forge-textures/metal-bricks.jpg)">Metallic Bricks</div>
+            <div class="texture-container preview-container" data-texture="weathered-bricks" style="background-image: url(/images/forge-textures/weathered-bricks.jpg)">Weathered Bricks</div>
+            <div class="texture-container preview-container" data-texture="cast-iron" style="background-image: url(/images/forge-textures/cast-iron.jpg)">Cast Iron</div>
+            <div class="texture-container preview-container" data-texture="pine" style="background-image: url(/images/forge-textures/pine.jpg)">Pine</div>
+            <div class="texture-container preview-container" data-texture="red-oak" style="background-image: url(/images/forge-textures/red-oak.jpg)">Red Oak</div>
+            <div class="texture-container preview-container" data-texture="sticks" style="background-image: url(/images/forge-textures/sticks.jpg)">Sticks</div>
+            <div class="texture-container preview-container" data-texture="grass" style="background-image: url(/images/forge-textures/grass.jpg)">Grass</div>
+            <div class="texture-container preview-container" data-texture="grass-path" style="background-image: url(/images/forge-textures/grass-path.jpg)">Grass Path</div>
+            <div class="texture-container preview-container" data-texture="dirt" style="background-image: url(/images/forge-textures/dirt.jpg)">Dirt</div>
+          </div>
+          `);
         },
         clearWorld: function() {
           Notiflix.Report.warning("Warning","This will delete every object in your world, including the default map. Are you sure you want to continue? You can't undo this.", "Continue", function() {
