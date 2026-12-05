@@ -265,6 +265,65 @@
         border: 3px solid #ddd;
         margin: 10px auto;
       }
+      .publish-input {
+        position: relative;
+        width: 100%;
+        display: block;
+        box-sizing: border-box;
+        padding: 4px 10px;
+        border: 1px solid #333;
+        border-radius: 0;
+        font-size: 18px;
+        outline: none !important;
+      }
+      .publish-header {
+        font-size: 14px;
+        margin-top: 10px;
+        display: inline-block;
+      }
+      a {
+        color: #5aace1 !important;
+      }
+      .publish-map-left-section {
+        position: relative;
+        width: 50%;
+        float: left;
+        overflow-y: scroll;
+        scrollbar-width: thin;
+        box-sizing: border-box;
+        font-size: 14px;
+      }
+      .publish-map-right-section {
+        position: relative;
+        width: 50%;
+        float: right;
+        box-sizing: border-box;
+        padding-left: 10px;
+      }
+      .publish-map-preview {
+        position: relative;
+        width: 100%;
+        display: block;
+        box-shadow: 0 0 1px #000;
+        border: 8px solid #eee;
+        box-sizing: border-box;
+      }
+      .publish-map-submit {
+        position: relative;
+        width: 100%;
+        padding: 10px;
+        font-size: 16px;
+        background: #5aace1;
+        border: none;
+        margin: 5px 0;
+        color: #fff;
+      }
+      .publish-map-submit:hover {
+        background: #4e8cb6;
+      }
+      .publish-map-submit:active {
+        background: #3d6e8f;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   </head>
@@ -278,6 +337,7 @@
     <script src="/js/Capsule.js"></script>
     <script src="/js/Lensflare.js"></script>
     <script src="/js/jscolor.js"></script>
+    <script src="/js/usercreatedmaps.js"></script>
     <div class="window" data-gamepad-scrollable></div>
     <div class="wrapper">
       <div class="sidebar"></div>
@@ -322,6 +382,8 @@
           sidebar.openMap();
         } else if (event.target.classList.contains("sidebar-save-map")) {
           sidebar.saveMap();
+        } else if (event.target.classList.contains("sidebar-publish-map")) {
+          sidebar.publishMap();
         } else if (event.target.classList.contains("map-container")) {
           closeWindow();
           openMap(event.target.dataset.map);
@@ -344,6 +406,19 @@
           sidebar.clearWorld();
         } else if (event.target.classList.contains("sidebar-change-texture")) {
           sidebar.changeTexture();
+        } else if (event.target.classList.contains("sidebar-delete-texture")) {
+          sidebar.deleteTexture();
+        } else if (event.target.classList.contains("publish-map-submit")) {
+          Notiflix.Block.circle(".window");
+          let mapName = document.querySelector(".publish-map-name").value.trim();
+          if (mapName && mapName.length >= 3 && mapName.length <= 20 && /^\w+$/.test(mapName) && document.querySelector("#acceptTerms").checked) {
+            publishMap(mapName, data.mapPreview, function() {
+              closeWindow();
+              Notiflix.Report.success("Success!", "Your map has been published! Go to the main menu and create a lobby to play your custom map.", "Close", () => {}, { borderRadius: 0 });
+            });
+          } else {
+            // Show error here
+          }
         } else if (event.target.classList.contains("tutorial-close-button")) {
           document.querySelector(".tutorial").remove();
         } else if (event.target.classList.contains("transforms-input")) {
@@ -472,17 +547,27 @@
         const deltaTime = Math.min(0.04, clockDelta) / 4;
         const time = Date.now();
         renderer.render(scene, camera);
+        if (data.mapPreviewCallback) {
+          let oldFov = camera.fov;
+          camera.fov = 50;
+          onWindowResize(new THREE.Vector2(1000, 570));
+          renderer.render(scene, camera);
+          data.mapPreviewCallback(renderer.domElement.toDataURL());
+          data.mapPreviewCallback = null;
+          camera.fov = oldFov;
+          onWindowResize();
+        }
         requestAnimationFrame(animate);
       }
-      animate();
-      function onWindowResize() {
+      function onWindowResize(custom = null) {
         renderer.setPixelRatio(1);
-        renderer.setSize(window.innerWidth - 250, window.innerHeight);
-        camera.aspect = (window.innerWidth - 250) / window.innerHeight;
+        let resize = custom || new THREE.Vector2(window.innerWidth - 250, window.innerHeight);
+        renderer.setSize(resize.x, resize.y);
+        camera.aspect = resize.x / resize.y;
         camera.updateProjectionMatrix();
       }
       onWindowResize();
-      window.addEventListener("resize", onWindowResize);
+      window.addEventListener("resize", () => onWindowResize());
 
       function openMap(mapName, custom = false) {
         Notiflix.Block.circle(".editor");
@@ -503,18 +588,23 @@
         directionalLight.shadow.bias = -0.00006;
         controls.reset();
         function next() {
+          sky.userData.customSkyIndex = 0;
+          sky.userData.isSky = true;
           map.traverse(child => {
-            if (child.userData.isCustomSky) {
-              scene.remove(child);
-              sky.material.map = child.material.map;
-              sky.material.map.encoding = THREE.LinearEncoding;
-              sky.material.map.needsUpdate = true;
-              sky.userData.isCustomSky = true;
+            if (child.userData.isSky) {
+              child.parent.remove(child);
+              if (child.userData.isCustomSky) {
+                sky.material.map = child.material.map;
+                sky.material.map.encoding = THREE.LinearEncoding;
+                sky.material.map.needsUpdate = true;
+                sky.userData.isCustomSky = true;
+              }
             }
           });
           directionalLight.add(lensflare);
           scene.add(directionalLight);
           scene.add(ambientLight);
+          scene.add(sky);
           scene.add(map);
           sidebar.bakeShadows();
           Notiflix.Block.remove(".editor");
@@ -539,7 +629,6 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Lihid") {
@@ -565,7 +654,6 @@
                 side: THREE.BackSide
               }));
               sky.position.y = 2;
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Haven") {
@@ -600,7 +688,6 @@
                 side: THREE.BackSide
               }));
               sky.position.y = 2;
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Standoff") {
@@ -628,7 +715,6 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Apex") {
@@ -659,7 +745,6 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Abandoned_City") {
@@ -686,7 +771,6 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              scene.add(sky);
               next();
             });
           } else if (mapName == "Vertex") {
@@ -718,7 +802,6 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              scene.add(sky);
               next();
             });
           }
@@ -746,6 +829,25 @@
       function uploadMap(file) {
         closeWindow();
         openMap(file, true);
+      }
+      function publishMap(name, preview, callback) {
+        scene.remove(directionalLight);
+        scene.remove(ambientLight);
+        scene.remove(sky);
+        scene.traverse(child => {
+          child.userData = {};
+        });
+        scene.userData.preview = data.mapPreview;
+        gltfExporter.parse(scene, function(data) {
+          userCreatedMaps.publish(data, name, preview, callback);
+        }, function(error) {
+          // Show exporting error here
+        }, {
+          trs: false,
+          onlyVisible: true,
+          binary: true,
+          maxTextureSize: 4096
+        });
       }
       function setSky(file) {
         let oldMaterial = sky.material.clone();
@@ -801,20 +903,34 @@
       function selectMaterial(type) {
         let object = data.currentObjectFocused;
         unfocusObject(object);
+        let prevMaterial = object.material.clone();
         if (type == "other" && object.userData.defaultMaterial) {
           object.material = object.userData.defaultMaterial.clone();
         } else {
           object.material = new THREE[type]();
         }
+        sidebar.saveState(object, {
+          type: "setMaterial",
+          prevMaterial: prevMaterial,
+          nextMaterial: object.material.clone()
+        });
         object.userData.originalMaterial = object.material.clone();
         focusObject(object);
       }
       function setMaterialOption(option, value) {
         let object = data.currentObjectFocused;
         unfocusObject(object);
+        let prevMaterial = object.material.clone();
         if (option == "color") {
           object.material.color.set(new THREE.Color(value));
+        } else if (option == "texture") {
+          object.material.map = value;
         }
+        sidebar.saveState(object, {
+          type: "setMaterial",
+          prevMaterial: prevMaterial,
+          nextMaterial: object.material.clone()
+        });
         object.userData.originalMaterial = object.material.clone();
         focusObject(object);
       }
@@ -832,19 +948,12 @@
         return url;
       }
       function changeTexture(textureName, custom = false) {
-        function next(texture) {
-          let object = data.currentObjectFocused;
-          unfocusObject(object);
-          object.material.map = texture;
-          object.userData.originalMaterial = object.material.clone();
-          focusObject(object);
-        }
         if (custom) {
           let reader = new FileReader();
-          reader.onload = event => textureLoader.load(event.target.result, next);
+          reader.onload = event => textureLoader.load(event.target.result, texture => setMaterialOption("texture", texture));
           reader.readAsDataURL(textureName);
         } else {
-          textureLoader.load(`/images/forge-textures/${textureName}.jpg`, next);
+          textureLoader.load(`/images/forge-textures/${textureName}.jpg`, texture => setMaterialOption("texture", texture));
         }
       }
       function highlightObject(object) {
@@ -945,7 +1054,9 @@
         prevFocusedObjectScale: null,
         historyUndoStack: [],
         historyRedoStack: [],
-        textureURLCache: {}
+        textureURLCache: {},
+        mapPreviewCallback: null,
+        mapPreview: ""
       };
       let sidebar = {
         setLayout: function(layout) {
@@ -957,7 +1068,7 @@
               <br>
               <button class="button sidebar-save-map"><i class="fa fa-download"></i> Save Map</button>
               <br>
-              <button class="button"><i class="fa fa-cloud-upload"></i> Publish Map</button>
+              <button class="button sidebar-publish-map"><i class="fa fa-cloud-upload"></i> Publish Map</button>
             </div>
             <div class="sidebar-header">World</div>
             <div class="container">
@@ -1096,6 +1207,7 @@
             delete child.userData.originalMaterial;
             delete child.userData.defaultMaterial;
             delete child.userData.parent;
+            delete child.userData.customSkyIndex;
           });
           scene.remove(directionalLight);
           scene.remove(ambientLight);
@@ -1119,6 +1231,27 @@
             binary: false,
             maxTextureSize: 4096
           });
+        },
+        publishMap: function() {
+          openWindow("Publish Map", `
+          <div class="publish-map-left-section">
+            <div class="window-description">If you're ready to let others play on your map, you can publish it to FPS5. After publishing, anyone will be able to select and play your map from the main menu when creating a lobby. The current camera position will be used as the map preview, so remember to angle the camera before you publish.</div>
+            <div class="window-description window-description-warning">Warning: Make sure that your map is high quality and that it follows our <a href="/terms-of-service.html" target="_blank">Terms & Conditions</a>, otherwise we'll remove it.</div>
+            <div class="publish-header">Map name (3-20 characters)</div>
+            <input type="text" class="publish-input publish-map-name">
+            <input type="checkbox" id="acceptTerms">
+            <label for="acceptTerms" class="publish-header">I accept the FPS5 <a href="/terms-of-service.html" target="_blank">Terms & Conditions</a></label>
+            <button class="publish-map-submit">Publish Map</button>
+          </div>
+          <div class="publish-map-right-section">
+            <img class="publish-map-preview">
+            <div class="publish-header">Map preview</div>
+          </div>
+          `);
+          data.mapPreviewCallback = function(url) {
+            data.mapPreview = url;
+            document.querySelector(".publish-map-preview").src = url;
+          };
         },
         addObject: function(type) {
           let object = null;
@@ -1191,6 +1324,9 @@
             <div class="texture-container preview-container" data-texture="dirt" style="background-image: url(/images/forge-textures/dirt.jpg)">Dirt</div>
           </div>
           `);
+        },
+        deleteTexture: function() {
+          setMaterialOption("texture", null);
         },
         clearWorld: function() {
           Notiflix.Report.warning("Warning","This will delete every object in your world, including the default map. Are you sure you want to continue? You can't undo this.", "Continue", function() {
@@ -1274,15 +1410,29 @@
             command = { execute, undo };
           } else if (options.type == "setSky") {
             function execute() {
+              object.userData.customSkyIndex++;
               object.material.map = options.nextMap;
               object.material.map.encoding = THREE.LinearEncoding;
               object.material.map.needsUpdate = true;
               object.userData.isCustomSky = true;
             }
             function undo() {
+              object.userData.customSkyIndex--;
               object.material.map = options.prevMap;
               object.material.map.needsUpdate = true;
-              delete object.userData.isCustomSky;
+              if (object.userData.customSkyIndex == 0) delete object.userData.isCustomSky;
+            }
+            command = { execute, undo };
+          } else if (options.type == "setMaterial") {
+            function execute() {
+              object.material = options.nextMaterial.clone();
+              object.userData.originalMaterial = options.nextMaterial.clone();
+              if (object == data.currentObjectFocused) unfocusObject(object), focusObject(object);
+            }
+            function undo() {
+              object.material = options.prevMaterial.clone();
+              object.userData.originalMaterial = options.prevMaterial.clone();
+              if (object == data.currentObjectFocused) unfocusObject(object), focusObject(object);
             }
             command = { execute, undo };
           }
@@ -1340,6 +1490,7 @@
 
       sidebar.setLayout(0);
       openMap("Cargo_Port");
+      animate();
     </script>
   </body>
 </html>

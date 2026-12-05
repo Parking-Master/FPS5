@@ -486,6 +486,7 @@
         outline: none !important;
       }
       .create-lobby-submit {
+        position: relative;
         width: 100%;
         padding: 10px;
         font-size: 16px;
@@ -602,6 +603,7 @@
     <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
     <script src="/js/tipper.js"></script>
     <script src="/js/user.js"></script>
+    <script src="/js/usercreatedmaps.js"></script>
     <div class="loader-banner">
       <div class="loader"></div>
     </div>
@@ -806,8 +808,7 @@
                 <option value="Abandoned_City">Abandoned City</option>
                 <option value="Vertex">Vertex</option>
                 <option value="Apex">Apex</option>
-                <optgroup label="User-created Maps">
-                </optgroup>
+                <optgroup label="User-created Maps" class="user-created-maps-wrapper"></optgroup>
               </select>
             </div>
             <br>
@@ -958,6 +959,7 @@
           </div>
           `);
           chooseMode(modes["slayer"]);
+          userCreatedMaps.list(document.querySelector(".user-created-maps-wrapper"));
         } else {
           lobbyName = lobbyName.trim();
           if (lobbyName.length >= 2 && lobbyName.length <= 20) {
@@ -1076,7 +1078,7 @@
             if (timeLimit == null) timeLimit = "∞";
             document.querySelector(".lobby-list").innerHTML += `
             <div class="lobby" onclick="location.href = '/src.html?lobby=${lobby.name}'" ${(lobbyName && lobbyName == lobby.name) ? 'style="outline: 3px solid #5aace1"' : ""}>
-              <div class="lobby-map-preview" style="background-image: url(/images/map-previews/${lobby.map}.png)"><span class="lobby-map-name">${lobby.map.replace(/_/g, " ")}</span></div>
+              <div class="lobby-map-preview" style="background-image: url(/images/map-previews/${lobby.map}.png)"><span class="lobby-map-name">${lobby.map.replace(/_/g, " ").replace("user-created:", "").replace(".glb", "")}</span></div>
               <div class="lobby-name">${lobby.name.trim()}</div>
               <div class="lobby-info">${lobbyCreatedAt} &bullet; Mode: <b>${lobby.mode.toUpperCase()}</b> &bullet; Score limit: <b>${scoreLimit}</b> &bullet; Time: <b>${timeLimit}</b> minutes</div>
               <div class="lobby-status lobby-status-${lobby.playersActive < 1 ? "inactive" : lobby.playersActive >= lobby.playersNeeded ? "full" : "active"}"><span class="lobby-status-player-count">${Math.min(lobby.playersActive, lobby.playersNeeded)}/${lobby.playersNeeded}</span></div>
@@ -1137,7 +1139,13 @@
         chooseMode(modeConfig);
       }
       function updateLobbyMapPreview(map) {
-        document.querySelector(".lobby-options-map-preview").style.backgroundImage = "url(/images/maps/" + map + ".png)";
+        if (map.startsWith("user-created:")) {
+          userCreatedMaps.getMapPreview(map.replace("user-created:", ""), function(url) {
+            document.querySelector(".lobby-options-map-preview").style.backgroundImage = `url(${url})`;
+          });
+        } else {
+          document.querySelector(".lobby-options-map-preview").style.backgroundImage = "url(/images/maps/" + map + ".png)";
+        }
       }
       function updateLobbyInputs(element = null) {
         document.querySelectorAll(".number-input").forEach(input => {

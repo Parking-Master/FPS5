@@ -775,6 +775,7 @@
     <script src="https://parking-master.github.io/Gametime.js-4.0/gametime.min.js"></script>
     <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
     <script src="/js/user.js"></script>
+    <script src="/js/usercreatedmaps.js"></script>
     <div class="pause-menu">
       <div class="pause-menu-wrapper">
         <div class="pause-menu-header">PAUSE MENU</div>
@@ -869,6 +870,7 @@
     </div>
     <script src="/js/GamepadMenuControls.js"></script>
     <script>
+      Notiflix.Loading.init({ svgColor: "#fff" });
       gamepadMenuControls = new GamepadMenuControls("game");
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       const scene = new THREE.Scene();
@@ -6257,7 +6259,6 @@
             navigator.clipboard.writeText(link);
           },
           addBot: function(lobby) {
-            Notiflix.Loading.init({ svgColor: "#fff" });
             Notiflix.Loading.circle();
             user.addBot(lobby, function() {
               Notiflix.Loading.remove();
@@ -6436,113 +6437,122 @@
           }
           if (lobbyMatch) {
             lobbyFound = true;
-            sandbox.settings = user.data.settings;
-            sandbox.presets.character = user.data.character;
-            gametime.set("username", user.data.username);
-            if (lobby.personalLoadoutsEnabled) {
-              sandbox.presets.loadout = user.data.loadout;
-              sandbox.presets.armorAbility = user.data.armorAbility;
-              sandbox.presets.grenades = user.data.grenades;
-            } else {
-              sandbox.presets.loadout = lobby.presets.loadout;
-              sandbox.presets.armorAbility = lobby.presets.armorAbility;
-              sandbox.presets.grenades = lobby.presets.grenades;
-            }
-            sandbox.presets.options.teamGame = lobby.teamsEnabled;
-            sandbox.presets.options.teamSize = lobby.teamSize;
-            sandbox.presets.options.playersNeeded = lobby.playersNeeded;
-            sandbox.presets.options.respawnTime = lobby.respawnTime;
-            sandbox.presets.options.radar = lobby.radarEnabled;
-            sandbox.presets.options.vehicles = lobby.vehiclesEnabled;
-            sandbox.presets.options.mapWeapons = lobby.mapWeaponsEnabled;
-            sandbox.presets.options.scoreLimit = lobby.scoreLimit;
-            sandbox.presets.options.timeLimit = lobby.timeLimit == null ? null : lobby.timeLimit * 60;
-            sandbox.presets.map = lobby.map;
-            sandbox.presets.mode = lobby.mode;
-            GamepadControls = new GamepadApiControls();
-            utils.ui.elements.loadingScreenMain.style.backgroundImage = "url(/images/maps/" + sandbox.presets.map + ".png)";
-            utils.ui.elements.loadingScreenMain.querySelector(".mode-value").textContent = sandbox.presets.mode;
-            utils.ui.elements.loadingScreenMain.querySelector(".map-value").textContent = sandbox.presets.map.replace(/_/g, " ");
-            utils.ui.elements.loadingScreenMain.querySelector(".kill-limit-value").textContent = sandbox.presets.options.scoreLimit == null ? "unlimited" : sandbox.presets.options.scoreLimit;
-            utils.ui.elements.loadingScreenMain.querySelector(".time-limit-value").textContent = sandbox.presets.options.timeLimit == null ? "no time limit" : (Math.round(sandbox.presets.options.timeLimit / 60) + " minutes");
-            if (!sandbox.presets.options.radar) utils.ui.elements.radar.style.display = "none";
-            if (!sandbox.presets.armorAbility) utils.ui.elements.armorAbility.style.display = "none";
-            gametime.set("player", {
-              character: sandbox.presets.character,
-              position: [0, 0, 0],
-              rotation: [0, 0, 0],
-              loadout: sandbox.presets.loadout,
-              visibleOnRadar: false,
-              activeAbility: null,
-              team: null,
-              score: 0,
-              kills: 0,
-              ready: false,
-              profilePicture: user.data.profilePicture
-            });
-            gametime.set("channel", lobby.name);
-            let connected = false;
-            gametime.onconnect = function() {
-              if (connected) return;
-              connected = true;
-              let previousPlayerAmount = 0;
-              function check() {
-                let players = Object.values(gametime.players);
-                if (players.length == sandbox.presets.options.playersNeeded) {
-                  utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "0";
-                  utils.ui.elements.loadingScreenMain.style.opacity = "1";
-                  for (player in gametime.players) {
-                    utils.ui.elements.loadingScreenMain.querySelector(".loading-screen-player-list").innerHTML += `<div class="loading-screen-player-list-entry">${gametime.players[player].username}</div>`;
-                    gametime.players[player].data.loadout.forEach(weapon => {
-                      if (!utils.models.get("weapon." + weapon)) return;
-                      if (utils.models.get("weapon." + weapon).requiredMaps.indexOf(sandbox.presets.map) < 0) utils.models.get("weapon." + weapon).requiredMaps.push(sandbox.presets.map);
-                      if (utils.models.get("propweapon." + weapon).requiredMaps.indexOf(sandbox.presets.map) < 0) utils.models.get("propweapon." + weapon).requiredMaps.push(sandbox.presets.map);
-                    });
-                  }
-                  if (sandbox.presets.options.teamGame) {
-                    if (gametime.player.position > sandbox.presets.options.teamSize) {
-                      gametime.player.data.team = "blue";
-                    } else {
-                      gametime.player.data.team = "red";
+            function next() {
+              sandbox.settings = user.data.settings;
+              sandbox.presets.character = user.data.character;
+              gametime.set("username", user.data.username);
+              if (lobby.personalLoadoutsEnabled) {
+                sandbox.presets.loadout = user.data.loadout;
+                sandbox.presets.armorAbility = user.data.armorAbility;
+                sandbox.presets.grenades = user.data.grenades;
+              } else {
+                sandbox.presets.loadout = lobby.presets.loadout;
+                sandbox.presets.armorAbility = lobby.presets.armorAbility;
+                sandbox.presets.grenades = lobby.presets.grenades;
+              }
+              sandbox.presets.options.teamGame = lobby.teamsEnabled;
+              sandbox.presets.options.teamSize = lobby.teamSize;
+              sandbox.presets.options.playersNeeded = lobby.playersNeeded;
+              sandbox.presets.options.respawnTime = lobby.respawnTime;
+              sandbox.presets.options.radar = lobby.radarEnabled;
+              sandbox.presets.options.vehicles = lobby.vehiclesEnabled;
+              sandbox.presets.options.mapWeapons = lobby.mapWeaponsEnabled;
+              sandbox.presets.options.scoreLimit = lobby.scoreLimit;
+              sandbox.presets.options.timeLimit = lobby.timeLimit == null ? null : lobby.timeLimit * 60;
+              sandbox.presets.map = lobby.map;
+              sandbox.presets.mode = lobby.mode;
+              GamepadControls = new GamepadApiControls();
+              utils.ui.elements.loadingScreenMain.style.backgroundImage = "url(/images/maps/" + sandbox.presets.map + ".png)";
+              utils.ui.elements.loadingScreenMain.querySelector(".mode-value").textContent = sandbox.presets.mode;
+              utils.ui.elements.loadingScreenMain.querySelector(".map-value").textContent = sandbox.presets.map.replace(/_/g, " ");
+              utils.ui.elements.loadingScreenMain.querySelector(".kill-limit-value").textContent = sandbox.presets.options.scoreLimit == null ? "unlimited" : sandbox.presets.options.scoreLimit;
+              utils.ui.elements.loadingScreenMain.querySelector(".time-limit-value").textContent = sandbox.presets.options.timeLimit == null ? "no time limit" : (Math.round(sandbox.presets.options.timeLimit / 60) + " minutes");
+              if (!sandbox.presets.options.radar) utils.ui.elements.radar.style.display = "none";
+              if (!sandbox.presets.armorAbility) utils.ui.elements.armorAbility.style.display = "none";
+              gametime.set("player", {
+                character: sandbox.presets.character,
+                position: [0, 0, 0],
+                rotation: [0, 0, 0],
+                loadout: sandbox.presets.loadout,
+                visibleOnRadar: false,
+                activeAbility: null,
+                team: null,
+                score: 0,
+                kills: 0,
+                ready: false,
+                profilePicture: user.data.profilePicture
+              });
+              gametime.set("channel", lobby.name);
+              let connected = false;
+              gametime.onconnect = function() {
+                if (connected) return;
+                connected = true;
+                let previousPlayerAmount = 0;
+                function check() {
+                  let players = Object.values(gametime.players);
+                  if (players.length == sandbox.presets.options.playersNeeded) {
+                    utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "0";
+                    utils.ui.elements.loadingScreenMain.style.opacity = "1";
+                    for (player in gametime.players) {
+                      utils.ui.elements.loadingScreenMain.querySelector(".loading-screen-player-list").innerHTML += `<div class="loading-screen-player-list-entry">${gametime.players[player].username}</div>`;
+                      gametime.players[player].data.loadout.forEach(weapon => {
+                        if (!utils.models.get("weapon." + weapon)) return;
+                        if (utils.models.get("weapon." + weapon).requiredMaps.indexOf(sandbox.presets.map) < 0) utils.models.get("weapon." + weapon).requiredMaps.push(sandbox.presets.map);
+                        if (utils.models.get("propweapon." + weapon).requiredMaps.indexOf(sandbox.presets.map) < 0) utils.models.get("propweapon." + weapon).requiredMaps.push(sandbox.presets.map);
+                      });
                     }
-                    utils.ui.addToLeaderboard(gametime.player.uuid, gametime.player.username, gametime.player.data.profilePicture, gametime.player.data.team, true);
-                  } else {
-                    utils.ui.addToLeaderboard(gametime.player.uuid, gametime.player.username, gametime.player.data.profilePicture, null, true);
-                  }
-                  if (sandbox.presets.options.mapWeapons) {
-                    sandbox.maps[sandbox.presets.map].weapons.forEach(weapon => {
-                      utils.models.get("weapon." + weapon.type).requiredMaps.push(sandbox.presets.map);
-                      utils.models.get("propweapon." + weapon.type).requiredMaps.push(sandbox.presets.map);
-                    });
-                  }
-                  if (sandbox.presets.loadout.indexOf("random") > -1) sandbox.models.forEach(model => { if (model.id.startsWith("weapon.") || model.id.startsWith("propweapon.")) model.requiredMaps.push(sandbox.presets.map) });
-                  sandbox.loadModels();
-                } else if (players.length > sandbox.presets.options.playersNeeded) {
-                  utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "1";
-                  utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>THIS LOBBY IS FULL. JOIN A DIFFERENT LOBBY OR TRY AGAIN LATER.</p><button onclick="location.href = '/'">Main Menu</button>`;
-                  gametime.disconnect();
-                  return;
-                } else {
-                  requestAnimationFrame(check);
-                  if (players.length != previousPlayerAmount) {
-                    previousPlayerAmount = players.length;
-                    let playersNeededToStart = sandbox.presets.options.playersNeeded - players.length;
-                    utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "1";
-                    if (lobby.code) {
-                      utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><p>CODE: ${lobby.code}</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                    if (sandbox.presets.options.teamGame) {
+                      if (gametime.player.position > sandbox.presets.options.teamSize) {
+                        gametime.player.data.team = "blue";
+                      } else {
+                        gametime.player.data.team = "red";
+                      }
+                      utils.ui.addToLeaderboard(gametime.player.uuid, gametime.player.username, gametime.player.data.profilePicture, gametime.player.data.team, true);
                     } else {
-                      utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                      utils.ui.addToLeaderboard(gametime.player.uuid, gametime.player.username, gametime.player.data.profilePicture, null, true);
+                    }
+                    if (sandbox.presets.options.mapWeapons) {
+                      sandbox.maps[sandbox.presets.map].weapons.forEach(weapon => {
+                        utils.models.get("weapon." + weapon.type).requiredMaps.push(sandbox.presets.map);
+                        utils.models.get("propweapon." + weapon.type).requiredMaps.push(sandbox.presets.map);
+                      });
+                    }
+                    if (sandbox.presets.loadout.indexOf("random") > -1) sandbox.models.forEach(model => { if (model.id.startsWith("weapon.") || model.id.startsWith("propweapon.")) model.requiredMaps.push(sandbox.presets.map) });
+                    sandbox.loadModels();
+                  } else if (players.length > sandbox.presets.options.playersNeeded) {
+                    utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "1";
+                    utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>THIS LOBBY IS FULL. JOIN A DIFFERENT LOBBY OR TRY AGAIN LATER.</p><button onclick="location.href = '/'">Main Menu</button>`;
+                    gametime.disconnect();
+                    return;
+                  } else {
+                    requestAnimationFrame(check);
+                    if (players.length != previousPlayerAmount) {
+                      previousPlayerAmount = players.length;
+                      let playersNeededToStart = sandbox.presets.options.playersNeeded - players.length;
+                      utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "1";
+                      if (lobby.code) {
+                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><p>CODE: ${lobby.code}</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                      } else {
+                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                      }
                     }
                   }
                 }
-              }
-              check();
-              gametime.onupdate = function(player) {
-                if (player.uuid != gametime.player.uuid && typeof utils.players.objects[player.uuid] === "undefined" && player.data.ready) utils.players.add(player);
+                check();
+                gametime.onupdate = function(player) {
+                  if (player.uuid != gametime.player.uuid && typeof utils.players.objects[player.uuid] === "undefined" && player.data.ready) utils.players.add(player);
+                };
               };
-            };
-            gametime.useFasterServer = true;
-            gametime.connect();
+              gametime.useFasterServer = true;
+              gametime.connect();
+            }
+            if (lobby.map.startsWith("user-created:")) {
+              lobby.map = lobby.map.replace("user-created:", "");
+              Notiflix.Loading.circle("Loading user-created map...");
+              userCreatedMaps.load(lobby.map, () => (Notiflix.Loading.remove(), next()));
+            } else {
+              next();
+            }
           }
         }
         if (!lobbyFound) {
