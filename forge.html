@@ -324,6 +324,9 @@
       .publish-map-submit:active {
         background: #3d6e8f;
       }
+      input[data-jscolor] {
+        border-radius: 0 !important;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   </head>
@@ -337,7 +340,7 @@
     <script src="/js/Capsule.js"></script>
     <script src="/js/Lensflare.js"></script>
     <script src="/js/jscolor.js"></script>
-    <script src="/js/usercreatedmaps.js"></script>
+    <script src="/js/user.js"></script>
     <div class="window" data-gamepad-scrollable></div>
     <div class="wrapper">
       <div class="sidebar"></div>
@@ -409,16 +412,7 @@
         } else if (event.target.classList.contains("sidebar-delete-texture")) {
           sidebar.deleteTexture();
         } else if (event.target.classList.contains("publish-map-submit")) {
-          Notiflix.Block.circle(".window");
-          let mapName = document.querySelector(".publish-map-name").value.trim();
-          if (mapName && mapName.length >= 3 && mapName.length <= 20 && /^\w+$/.test(mapName) && document.querySelector("#acceptTerms").checked) {
-            publishMap(mapName, data.mapPreview, function() {
-              closeWindow();
-              Notiflix.Report.success("Success!", "Your map has been published! Go to the main menu and create a lobby to play your custom map.", "Close", () => {}, { borderRadius: 0 });
-            });
-          } else {
-            // Show error here
-          }
+          publishMap();
         } else if (event.target.classList.contains("tutorial-close-button")) {
           document.querySelector(".tutorial").remove();
         } else if (event.target.classList.contains("transforms-input")) {
@@ -551,11 +545,22 @@
           let oldFov = camera.fov;
           camera.fov = 50;
           onWindowResize(new THREE.Vector2(1000, 570));
+          scene.traverse(child => {
+            if (child.userData.isWeaponDrop || child.userData.isVehicle ||  child.userData.isSpawnPoint) child.visible = false;
+          });
+          sidebar.bakeShadows();
           renderer.render(scene, camera);
-          data.mapPreviewCallback(renderer.domElement.toDataURL());
+          let callback = data.mapPreviewCallback;
           data.mapPreviewCallback = null;
-          camera.fov = oldFov;
-          onWindowResize();
+          renderer.domElement.toBlob(function(blob) {
+            callback(blob);
+            scene.traverse(child => {
+              if (child.userData.isWeaponDrop || child.userData.isVehicle ||  child.userData.isSpawnPoint) child.visible = true;
+            });
+            sidebar.bakeShadows();
+            camera.fov = oldFov;
+            onWindowResize();
+          });
         }
         requestAnimationFrame(animate);
       }
@@ -569,50 +574,52 @@
       onWindowResize();
       window.addEventListener("resize", () => onWindowResize());
 
-      function openMap(mapName, custom = false) {
-        Notiflix.Block.circle(".editor");
-        clearWorld();
-        directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
-        ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
-        directionalLight.position.set(30, 60, -30);
-        directionalLight.castShadow = true;
-        directionalLight.shadow.camera.near = 0.01;
-        directionalLight.shadow.camera.far = 500;
-        directionalLight.shadow.camera.right = 30;
-        directionalLight.shadow.camera.left = -30;
-        directionalLight.shadow.camera.top = 30;
-        directionalLight.shadow.camera.bottom = -30;
-        directionalLight.shadow.mapSize.width = 1024;
-        directionalLight.shadow.mapSize.height = 1024;
-        directionalLight.shadow.radius = 2;
-        directionalLight.shadow.bias = -0.00006;
-        controls.reset();
-        function next() {
-          sky.userData.customSkyIndex = 0;
-          sky.userData.isSky = true;
-          map.traverse(child => {
-            if (child.userData.isSky) {
-              child.parent.remove(child);
-              if (child.userData.isCustomSky) {
-                sky.material.map = child.material.map;
-                sky.material.map.encoding = THREE.LinearEncoding;
-                sky.material.map.needsUpdate = true;
-                sky.userData.isCustomSky = true;
-              }
+      let baseMaps = {
+        "Cargo_Port": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [13.5, 0, -18.5, 0, 3.141592653589793, 0],
+            [7.6, 0, -18.3, 0, 1.5707963267948966, 0],
+            [-8.9, 0, -16, 0, -1.5707963267948966, 0],
+            [17.5, 0, -9.6, 0, 1.5707963267948966, 0],
+            [16.9, 0, -2.2, 0, 1.5707963267948966, 0],
+            [10, 0, 1.2, 0, 6.283185307179586, 0],
+            [20, 0, 5.2, 0, 6.283185307179586, 0],
+            [17.1, 0, 14.6, 0, 6.283185307179586, 0],
+            [6.9, 0, 16.5, 0, 1.5707963267948966, 0],
+            [-5, 0, -9.3, 0, 3.141592653589793, 0],
+            [-9.1, 0, 2.7, 0, -1.5707963267948966, 0],
+            [8, 0, 3.2, 0, 3.141592653589793, 0]
+          ],
+          vehicles: [
+            {
+              type: "Jeep",
+              position: [-8, 1, 11, 0, -1.3, 0]
+            },
+            {
+              type: "Jeep",
+              position: [-8, 1, 13, 0, -1.3, 0]
             }
-          });
-          directionalLight.add(lensflare);
-          scene.add(directionalLight);
-          scene.add(ambientLight);
-          scene.add(sky);
-          scene.add(map);
-          sidebar.bakeShadows();
-          Notiflix.Block.remove(".editor");
-          updateMouse();
-          if (custom) Notiflix.Notify.success("Your map has been imported.");
-        }
-        function setEnvironment(mapName) {
-          if (mapName == "Cargo_Port") {
+          ],
+          weapons: [
+            {
+              type: "HK-G28",
+              position: [0, 0, 0, Math.PI]
+            },
+            {
+              type: "Rocket-Launcher",
+              position: [7.9, 0, 4.85, -Math.PI / 2]
+            },
+            {
+              type: "Remington-870",
+              position: [12.7, 0, -11, Math.PI / 2]
+            },
+            {
+              type: "Machine-Gun",
+              position: [-4.3, 0, -15.9, Math.PI / 2]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(-8, 5, 15);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
@@ -629,9 +636,55 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              next();
+              callback();
             });
-          } else if (mapName == "Lihid") {
+          }
+        },
+        "Lihid": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [15.7, -0.2, -17.5, 0, 3.141592653589793, 0],
+            [15.5, 0.2, -25.3, 0, 3.141592653589793, 0],
+            [4.9, -0.2, -20.3, 0, -1.5707963267948966, 0],
+            [5.9, -1.5, -6.1, 0, 1.5707963267948966, 0],
+            [-4.2, -3.2, -3, 0, 1.5707963267948966, 0],
+            [-14.9, -3, -4, 0, -1.5707963267948966, 0],
+            [-28.5, -1.1, -1.3, 0, -1.5707963267948966, 0],
+            [-22.5, -1.5, -7.5, 0, 0, 0],
+            [-19.7, -1.5, -21.8, 0, 1.5707963267948966, 0],
+            [-25.9, -1.1, -24.3, 0, 3.141592653589793, 0],
+            [-5.8, -3.1, -17.1, 0, 3.141592653589793, 0],
+            [3, -3.2, -17.4, 0, 3.141592653589793, 0],
+            [23, -0.8, -12.1, 0, 1.5707963267948966, 0],
+            [22.6, -0.6, 7.4, 0, 1.5707963267948966, 0],
+            [13.6, -1.5, -0.2, 0, 3.141592653589793, 0],
+            [8, -1.5, 2.2, 0, -1.5707963267948966, 0],
+            [8.9, -1.5, 7.6, 0, 1.5707963267948966, 0],
+            [-20.9, 0.2, 17.8, 0, 3.141592653589793, 0],
+            [-20.9, 0.2, 26.6, 0, 0, 0],
+            [-28.6, 0.2, 22.9, 0, -1.5707963267948966, 0],
+            [-19.9, -1.1, 5.8, 0, 3.141592653589793, 0]
+          ],
+          vehicles: [],
+          weapons: [
+            {
+              type: "Ruger-RPR",
+              position: [-20.7, 1.3, 17.7, 0]
+            },
+            {
+              type: "Ruger-RPR",
+              position: [15.7, .8, -16.6, Math.PI]
+            },
+            {
+              type: "M319-Grenade-Launcher",
+              position: [-18.7, 0, .3, Math.PI]
+            },
+            {
+              type: "Machine-Gun",
+              position: [-1.8, 0, 10.1, Math.PI]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(-25, 4, 25);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/1.png", function(skyTexture) {
@@ -654,9 +707,47 @@
                 side: THREE.BackSide
               }));
               sky.position.y = 2;
-              next();
+              callback();
             });
-          } else if (mapName == "Haven") {
+          }
+        },
+        "Haven": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [-9,-.1,-21.1,0,-2.4,0],
+            [9,-.1,-21.1,0,2.4,0],
+            [0,-.1,-25,0,Math.PI,0],
+            [-27.7,1,-6.6,0,-Math.PI/2,0],
+            [27.7,1,-6.6,0,Math.PI/2,0],
+            [-23.6,-.75,-6.6,0,-Math.PI/2,0],
+            [23.6,-.75,-6.6,0,Math.PI/2,0],
+            [19.4,-.75,6.4,0,2.5,0],
+            [-19.4,-.75,6.4,0,-2.5,0],
+            [21,-.75,14.8,0,.87,0],
+            [-21,-.75,14.8,0,-.87,0],
+            [0,-.75,21,0,0,0],
+            [0,1,26.6,0,0,0],
+            [-12.5,2.8,14.8,0,.71,0],
+            [12.5,2.8,14.8,0,-.71,0],
+            [-21,2.8,1.9,0,-2.7,0],
+            [21,2.8,1.9,0,2.7,0]
+          ],
+          vehicles: [],
+          weapons: [
+            {
+              type: "Remington-870",
+              position: [0, 4, -2.5, 0]
+            },
+            {
+              type: "Grenade-Launcher",
+              position: [-19.5, 4, .3, Math.PI]
+            },
+            {
+              type: "HK-G28",
+              position: [0, 1, -25.4, 0]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(-10, 10, -35);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/2.png", function(skyTexture) {
@@ -688,9 +779,40 @@
                 side: THREE.BackSide
               }));
               sky.position.y = 2;
-              next();
+              callback();
             });
-          } else if (mapName == "Standoff") {
+          }
+        },
+        "Standoff": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [-12.4, 1.7, 18.8, 0, -Math.PI / 2, 0],
+            [-13.2, 1.7, 29, 0, 0, 0],
+            [0, 1.7, 22.9, 0, 0, 0],
+            [13.6, 0, 18.6, 0, 0, 0],
+            [36.6, -.75, 19.9, 0, Math.PI / 2, 0],
+            [28.9, -.75, 4.8, 0, -Math.PI, 0],
+            [-1.4, 0, -2.3, 0, -2.75, 0],
+            [4.6, 0, 16.5, 0, 0, 0],
+            [8.1, 0, 7.6, 0, 0, 0],
+            [16.1, 2.5, 15.4, 0, 0, 0]
+          ],
+          vehicles: [],
+          weapons: [
+            {
+              type: "Ruger-RPR",
+              position: [-7.5, 1.1, 3.1, .6]
+            },
+            {
+              type: "MLRS",
+              position: [36.6, .3, 20.2, -Math.PI / 2]
+            },
+            {
+              type: "Machine-Gun",
+              position: [-17.3, 2.7, 25.4, Math.PI / 2]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(20, 10, 15);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
@@ -715,9 +837,56 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              next();
+              callback();
             });
-          } else if (mapName == "Apex") {
+          }
+        },
+        "Apex": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [2.7,-.25,9.2,0,0,0],
+            [-1.4,-.25,9.2,0,0,0],
+            [-14.8,-.5,-8,0,-Math.PI/2,0],
+            [6.6,-.5,7.7,0,Math.PI/2,0],
+            [8.2,.25,-7.8,0,Math.PI/2,0],
+            [8.2,.25,-10.8,0,Math.PI/2,0],
+            [8.2,.25,-7.8,0,Math.PI/2,0],
+            [-16.1,.25,6,0,-Math.PI/2,0],
+            [-16.1,.25,9,0,-Math.PI/2,0],
+            [-15.9,4.4,-7.9,0,-Math.PI/2,0],
+            [8.1,4.4,7.2,0,Math.PI/2,0],
+            [11.8,-.5,6.4,0,-Math.PI/2,0],
+            [-19.8,-.5,-7.3,0,Math.PI/2,0]
+          ],
+          vehicles: [
+            {
+              type: "Warthog",
+              position: [11, 1, 0, 0, -Math.PI / 2, 0]
+            },
+            {
+              type: "Warthog",
+              position: [-19, 1, 0, 0, Math.PI / 2, 0]
+            }
+          ],
+          weapons: [
+            {
+              type: "Rocket-Launcher",
+              position: [-3.8, .5, -4.4, 0]
+            },
+            {
+              type: "M319-Grenade-Launcher",
+              position: [-16.5, 1.3, 7.6, Math.PI / 2]
+            },
+            {
+              type: "M319-Grenade-Launcher",
+              position: [8.4, 1.3, -9.6, -Math.PI / 2]
+            },
+            {
+              type: "HK-G28",
+              position: [-4, .5, -16.9, Math.PI]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(15, 5, 15);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
@@ -745,9 +914,37 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              next();
+              callback();
             });
-          } else if (mapName == "Abandoned_City") {
+          }
+        },
+        "Abandoned_City": {
+          ambienceSound: 0,
+          spawnPoints: [
+            [13,0,-44,0,Math.PI,0],
+            [35.7,0,-44.5,0,Math.PI,0],
+            [9,0,-28,0,-Math.PI/2,0],
+            [-20,0,-10.5,0,-Math.PI/2,0],
+            [5.2,7.2,-8.3,0,2,0],
+            [-27.5,0,2,0,-Math.PI/2,0],
+            [8,0,-4.7,0,Math.PI,0]
+          ],
+          vehicles: [],
+          weapons: [
+            {
+              type: "HK-G28",
+              position: [20.7, 1, 6.6, Math.PI]
+            },
+            {
+              type: "30-SST",
+              position: [12.9, 1, -44.5, 0]
+            },
+            {
+              type: "Remington-870",
+              position: [-19.6, 1.1, -7, Math.PI / 2]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(-35, 12, 45);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
@@ -771,9 +968,45 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              next();
+              callback();
             });
-          } else if (mapName == "Vertex") {
+          }
+        },
+        "Vertex": {
+          ambienceSound: 1,
+          spawnPoints: [
+            [73.83,-0.52,0.09,0,1.5707963267948966,0],
+            [74.46,-2.54,34.99,0,0,0],
+            [48.52,-1.29,59.67,0,1.5707963267948966,0],
+            [11.59,-1.99,36.83,0,1.5707963267948966,0],
+            [9.55,0.29000000000000004,0.17,0,-1.5707963267948966,0],
+            [-1.07,-0.52,0.17,0,-1.5707963267948966,0],
+            [1.21,-2.96,-41.3,0,-1.5707963267948966,0],
+            [32.82,-1.67,-53.15,0,-1.5707963267948966,0],
+            [33.14,-0.9299999999999999,-73.55,0,3.141592653589793,0],
+            [35.15,0.19999999999999996,-32.87,0,0,0],
+            [35.45,1.37,-10.93,0,0,0],
+            [60.83,0.3799999999999999,0.07,0,1.5707963267948966,0],
+            [35.66,0.19999999999999996,35.35,0,3.141592653589793,0],
+            [35.42,1.37,10.74,0,3.141592653589793,0],
+            [35.57,-5.96,14.48,0,0,0]
+          ],
+          vehicles: [],
+          weapons: [
+            {
+              type: "MLRS",
+              position: [35.6, 0, .3, -Math.PI / 2]
+            },
+            {
+              type: "AR-15",
+              position: [73.7, .5, -.2, -Math.PI / 2]
+            },
+            {
+              type: "AR-15",
+              position: [-3.1, .5, 0, Math.PI / 2]
+            }
+          ],
+          setEnvironment: function(callback) {
             camera.position.set(-60, 20, 40);
             camera.lookAt(0, 0, 0);
             textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
@@ -802,52 +1035,168 @@
                 map: skyTexture,
                 side: THREE.BackSide
               }));
-              next();
+              callback();
             });
           }
+        },
+      };
+      function openMap(mapName, custom = false) {
+        Notiflix.Block.circle(".editor");
+        clearWorld();
+        directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
+        ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
+        directionalLight.position.set(30, 60, -30);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.near = 0.01;
+        directionalLight.shadow.camera.far = 500;
+        directionalLight.shadow.camera.right = 30;
+        directionalLight.shadow.camera.left = -30;
+        directionalLight.shadow.camera.top = 30;
+        directionalLight.shadow.camera.bottom = -30;
+        directionalLight.shadow.mapSize.width = 1024;
+        directionalLight.shadow.mapSize.height = 1024;
+        directionalLight.shadow.radius = 2;
+        directionalLight.shadow.bias = -0.00006;
+        controls.reset();
+        function next(mapName, mapUrl) {
+          data.currentMap = mapName;
+          gltfLoader.load(mapUrl, function(model) {
+            map = model.scene;
+            baseMaps[mapName].setEnvironment(function() {
+              sky.userData.customSkyIndex = 0;
+              sky.userData.isSky = true;
+              map.traverse(child => {
+                if (child.userData.isSky) {
+                  child.parent.remove(child);
+                  if (child.userData.isCustomSky) {
+                    sky.material.map = child.material.map;
+                    sky.material.map.encoding = THREE.LinearEncoding;
+                    sky.material.map.needsUpdate = true;
+                    sky.userData.isCustomSky = true;
+                  }
+                }
+              });
+              for (let i = 0; i < baseMaps[mapName].spawnPoints.length; i++) {
+                let spawnPoint = baseMaps[mapName].spawnPoints[i];
+                sidebar.addObject("spawn-point", { auto: false, position: new THREE.Vector3(spawnPoint[0], spawnPoint[1], spawnPoint[2]), rotation: new THREE.Euler(spawnPoint[3], spawnPoint[4], spawnPoint[5]) });
+              }
+              for (let i = 0; i < baseMaps[mapName].vehicles.length; i++) {
+                let vehicle = baseMaps[mapName].vehicles[i];
+                sidebar.addObject(vehicle.type.toLowerCase(), { auto: false, position: new THREE.Vector3(vehicle.position[0], vehicle.position[1], vehicle.position[2]), rotation: new THREE.Euler(vehicle.position[3], vehicle.position[4], vehicle.position[5]) });
+              }
+              for (let i = 0; i < baseMaps[mapName].weapons.length; i++) {
+                let weapon = baseMaps[mapName].weapons[i];
+                sidebar.addObject("weapon-drop", { auto: false, weapon: weapon.type, position: new THREE.Vector3(weapon.position[0], weapon.position[1], weapon.position[2]), rotation: new THREE.Euler(0, weapon.position[3], 0) });
+              }
+              directionalLight.add(lensflare);
+              scene.add(directionalLight);
+              scene.add(ambientLight);
+              scene.add(sky);
+              scene.add(map);
+              sidebar.bakeShadows();
+              Notiflix.Block.remove(".editor");
+              updateMouse();
+              if (custom) Notiflix.Notify.success("Your map has been imported.");
+            });
+          });
         }
         if (custom) {
           let reader = new FileReader();
           reader.onload = function(event) {
             let mapData = JSON.parse(event.target.result);
-            let blob = new Blob([mapData.data], { type: "text/plain" });
-            let url = URL.createObjectURL(blob);
-            gltfLoader.load(url, function(model) {
-              map = model.scene;
-              setEnvironment(mapData.baseMap);
-            });
+            next(mapData.baseMap, URL.createObjectURL(new Blob([mapData.data], { type: "application/octet-stream" })));
           };
           reader.readAsText(mapName);
         } else {
-          data.currentMap = mapName;
-          gltfLoader.load("/models/maps/" + mapName + ".glb", function(model) {
-            map = model.scene;
-            setEnvironment(mapName);
-          });
+          next(mapName, `/models/maps/${mapName}.glb`);
         }
       }
       function uploadMap(file) {
         closeWindow();
         openMap(file, true);
       }
-      function publishMap(name, preview, callback) {
-        scene.remove(directionalLight);
-        scene.remove(ambientLight);
-        scene.remove(sky);
-        scene.traverse(child => {
-          child.userData = {};
-        });
-        scene.userData.preview = data.mapPreview;
-        gltfExporter.parse(scene, function(data) {
-          userCreatedMaps.publish(data, name, preview, callback);
-        }, function(error) {
-          // Show exporting error here
-        }, {
-          trs: false,
-          onlyVisible: true,
-          binary: true,
-          maxTextureSize: 4096
-        });
+      function publishMap() {
+        let mapName = document.querySelector(".publish-map-name").value.trim();
+        if (mapName && mapName.length >= 3 && mapName.length <= 20 && /^\w+$/.test(mapName)) {
+          if (document.querySelector("#acceptTerms").checked) {
+            Notiflix.Block.circle(".window", "Publishing map");
+            scene.remove(directionalLight);
+            scene.remove(ambientLight);
+            scene.userData.baseMap = data.currentMap;
+            scene.userData.weapons = [];
+            scene.userData.vehicles = [];
+            scene.userData.spawnPoints = [];
+            let objectsToRemove = {};
+            scene.traverse(child => {
+              if (child != scene) {
+                delete child.userData.parent;
+                if (child.userData.isWeaponDrop) {
+                  scene.userData.weapons.push({
+                    type: child.userData.weaponType,
+                    position: [child.position.x, child.position.y, child.position.z, child.rotation.y]
+                  });
+                  child.userData.parent = child.parent;
+                  objectsToRemove[child.uuid] = child;
+                } else if (child.userData.isVehicle) {
+                  scene.userData.vehicles.push({
+                    type: child.userData.vehicleType,
+                    position: [child.position.x, child.position.y, child.position.z, child.rotation.x, child.rotation.y, child.rotation.z]
+                  });
+                  child.userData.parent = child.parent;
+                  objectsToRemove[child.uuid] = child;
+                } else if (child.userData.isSpawnPoint) {
+                  scene.userData.spawnPoints.push([child.position.x, child.position.y, child.position.z, 0, child.rotation.y, 0]);
+                  child.userData.parent = child.parent;
+                  objectsToRemove[child.uuid] = child;
+                }
+                delete child.userData.customSkyIndex;
+                delete child.userData.baseMap;
+                delete child.userData.weapons;
+                delete child.userData.vehicles;
+                delete child.userData.spawnPoints;
+                delete child.userData.isImported;
+                delete child.userData.originalMaterial;
+                delete child.userData.weaponType;
+                delete child.userData.highlighted;
+                delete child.userData.focused;
+                delete child.userData.defaultMaterial;
+                delete child.userData.isWeaponDrop;
+                delete child.userData.isVehicle;
+                delete child.userData.vehicleType;
+                delete child.userData.isSpawnPoint;
+              }
+            });
+            for (uuid in objectsToRemove) objectsToRemove[uuid].parent.remove(objectsToRemove[uuid]);
+            gltfExporter.parse(scene, function(output) {
+              let file = new Blob([output], { type: "application/octet-stream" });
+              if (file.size < 40 * 1024 * 1024) {
+                user.publishCustomMap(file, mapName, data.mapPreview, function() {
+                  closeWindow();
+                  Notiflix.Report.success("Success!", "Your map has been published! Go to the main menu and create a lobby to play your custom map.", "Close", () => {}, { borderRadius: 0 });
+                }, function(errorCode) {
+                  Notiflix.Block.remove(".window");
+                  Notiflix.Report.failure("Error publishing map", `An unknown error occurred. (code: ${errorCode})`, "Close", () => {}, { borderRadius: 0 });
+                });
+              } else {
+                Notiflix.Block.remove(".window");
+                Notiflix.Report.failure("Error publishing map", `Your map is too large (${(file.size / 1024 / 1024).toFixed(2)}MB). The size limit is 40MB. Try removing some things from your map, then try again.`, "Close", () => {}, { borderRadius: 0 });
+              }
+              for (uuid in objectsToRemove) objectsToRemove[uuid].userData.parent.add(objectsToRemove[uuid]), delete objectsToRemove[uuid].userData.parent;
+              objectsToRemove = null;
+              scene.add(directionalLight);
+              scene.add(ambientLight);
+            }, () => {}, {
+              trs: false,
+              onlyVisible: true,
+              binary: true,
+              maxTextureSize: 4096
+            });
+          } else {
+            Notiflix.Report.failure("Error publishing map", "You must accept our Terms & Conditions in order to publish your map.", "Close", () => {}, { borderRadius: 0 });
+          }
+        } else {
+          Notiflix.Report.failure("Error publishing map", "Map name must be between 3-20 characters and only contain letters, numbers, and underscores.", "Close", () => {}, { borderRadius: 0 });
+        }
       }
       function setSky(file) {
         let oldMaterial = sky.material.clone();
@@ -956,6 +1305,9 @@
           textureLoader.load(`/images/forge-textures/${textureName}.jpg`, texture => setMaterialOption("texture", texture));
         }
       }
+      function setWeaponDrop(weaponType) {
+        data.currentObjectFocused.userData.weaponType = weaponType;
+      }
       function highlightObject(object) {
         if (object.userData.highlighted) return;
         data.currentObjectHighlighted = object;
@@ -1045,6 +1397,24 @@
         }
       }
 
+      let assets = {
+        "weapon-drop": {
+          path: "/models/assets/gun-case.glb",
+          model: null
+        },
+        "jeep": {
+          path: "/models/vehicles/Jeep.glb",
+          model: null
+        },
+        "warthog": {
+          path: "/models/vehicles/warthog.glb",
+          model: null
+        },
+        "spawn-point": {
+          path: "/models/assets/spawn-point.glb",
+          model: null
+        }
+      };
       let data = {
         currentMap: null,
         currentObjectHighlighted: null,
@@ -1056,7 +1426,8 @@
         historyRedoStack: [],
         textureURLCache: {},
         mapPreviewCallback: null,
-        mapPreview: ""
+        mapPreview: "",
+        isMobile: /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || ("ontouchstart" in document.documentElement)
       };
       let sidebar = {
         setLayout: function(layout) {
@@ -1121,8 +1492,13 @@
             </div>
             `;
           } else if (layout == 2) {
+            let object = data.currentObjectFocused;
+            let label = "Object Settings";
+            if (object.userData.isWeaponDrop) label = "Weapon Drop";
+            if (object.userData.isVehicle) label = "Vehicle Settings";
+            if (object.userData.isSpawnPoint) label = "Spawn Point";
             document.querySelector(".sidebar").innerHTML = `
-            <div class="sidebar-header"><i class="fa fa-angle-left sidebar-go-back"></i>Object Settings</div>
+            <div class="sidebar-header"><i class="fa fa-angle-left sidebar-go-back"></i>${label}</div>
             <br>
             <button class="button sidebar-clone-object">Clone Object</button>
             <button class="button sidebar-delete-object">Delete Object</button>
@@ -1142,7 +1518,6 @@
               </div>
             </div>
             `;
-            let object = data.currentObjectFocused;
             if (object.material) {
               document.querySelector(".sidebar").innerHTML += `
               <div class="sidebar-header">Material</div>
@@ -1177,6 +1552,33 @@
               let nonStandardType = !/\b(MeshStandardMaterial|MeshBasicMaterial)\b/.test(type);
               if (object.userData.defaultMaterial || nonStandardType) addOther(nonStandardType);
             }
+            if (object.userData.isWeaponDrop) {
+              document.querySelector(".sidebar").innerHTML += `
+              <div class="container">
+                <div class="sidebar-subheader">Selected Weapon</div>
+                <select class="select button sidebar-weapon-drop-weapon" value="AK-74" onchange="setWeaponDrop(this.value)">
+                  <option value="AK-74">AK-74 Assault Rifle</option>
+                  <option value="Ace-35r">Ace-35r Battle Rifle</option>
+                  <option value="AR-15">AR-15 Precision Rifle</option>
+                  <option value="SCAR-H">SCAR-H SMG</option>
+                  <option value="30-SST">30-SST SMG</option>
+                  <option value="Machine-Gun">Machine Gun</option>
+                  <option value="FN-502">FN-502 Pistol</option>
+                  <option value="XD-Mod-2">XD Mod.2 Compact Pistol</option>
+                  <option value="Desert-Eagle">Desert Eagle .50AE Pistol</option>
+                  <option value="Phone-Gun">Cell Phone Gun</option>
+                  <option value="HK-G28">HK-G28 Sniper Rifle</option>
+                  <option value="Ruger-RPR">Ruger-RPR Sniper Rifle</option>
+                  <option value="Remington-870">Remington 870 Shotgun</option>
+                  <option value="M319-Grenade-Launcher">M319 Grenade Launcher</option>
+                  <option value="Grenade-Launcher">Revolving Grenade Launcher</option>
+                  <option value="Rocket-Launcher">SPNKR Rocket Launcher</option>
+                  <option value="MLRS">MLRS Rocket Cannon</option>
+                </select>
+              </div>
+              `;
+              document.querySelector(".sidebar-weapon-drop-weapon").value = object.userData.weaponType;
+            }
             sidebar.updateTransformsInputs();
           }
           document.querySelector(".sidebar").scrollTop = 0;
@@ -1200,6 +1602,7 @@
         },
         saveMap: function() {
           if (data.currentObjectFocused) unfocusObject(data.currentObjectFocused);
+          let objectsToRemove = {};
           scene.traverse(child => {
             if (child.userData.originalMaterial) child.material = child.userData.originalMaterial.clone();
             delete child.userData.highlighted;
@@ -1208,7 +1611,12 @@
             delete child.userData.defaultMaterial;
             delete child.userData.parent;
             delete child.userData.customSkyIndex;
+            if (child.userData.isWeaponDrop || child.userData.isVehicle ||  child.userData.isSpawnPoint) {
+              objectsToRemove[child.uuid] = child;
+            }
           });
+          for (uuid in objectsToRemove) objectsToRemove[uuid].parent.remove(objectsToRemove[uuid]);
+          objectsToRemove = null;
           scene.remove(directionalLight);
           scene.remove(ambientLight);
           gltfExporter.parse(scene, function(result) {
@@ -1216,13 +1624,11 @@
             let blob = new Blob([JSON.stringify({
               baseMap: data.currentMap,
               data: mapData
-            })], { type: "text/plain" });
+            })], { type: "application/octet-stream" });
             let link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
             link.download = "Untitled.map";
             link.click();
-            scene.add(directionalLight);
-            scene.add(ambientLight);
           }, function(error) {
             // Show error here
           }, {
@@ -1248,38 +1654,75 @@
             <div class="publish-header">Map preview</div>
           </div>
           `);
-          data.mapPreviewCallback = function(url) {
-            data.mapPreview = url;
-            document.querySelector(".publish-map-preview").src = url;
+          data.mapPreviewCallback = function(blob) {
+            data.mapPreview = blob;
+            document.querySelector(".publish-map-preview").src = URL.createObjectURL(blob);
           };
         },
-        addObject: function(type) {
+        addObject: function(type, options = {}) {
           let object = null;
           if (type == "cube") {
             object = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+            object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+            object.position.y = .5;
           } else if (type == "ball") {
             object = new THREE.Mesh(new THREE.SphereGeometry(.5, 32, 16));
+            object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+            object.position.y = .5;
           } else if (type == "square") {
             object = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
+            object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+            object.position.y = .5;
           } else if (type == "circle") {
             object = new THREE.Mesh(new THREE.CircleGeometry(.5, 32, 16));
+            object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+            object.position.y = .5;
+          } else if (type == "weapon-drop") {
+            object = assets["weapon-drop"].model.scene.clone();
+            object.userData.isWeaponDrop = true;
+            if (options.weapon) {
+              object.userData.weaponType = options.weapon;
+            } else {
+              object.userData.weaponType = "AK-74";
+            }
+          } else if (type == "jeep") {
+            object = assets["jeep"].model.scene.clone();
+            object.position.y = new THREE.Box3().setFromObject(object).min.y * -1;
+            object.userData.isVehicle = true;
+            object.userData.vehicleType = "Jeep";
+          } else if (type == "warthog") {
+            object = assets["warthog"].model.scene.clone();
+            object.position.y = new THREE.Box3().setFromObject(object).min.y * -1;
+            object.userData.isVehicle = true;
+            object.userData.vehicleType = "Warthog";
+          } else if (type == "spawn-point") {
+            object = assets["spawn-point"].model.scene.clone();
+            object.userData.isSpawnPoint = true;
           }
-          object.material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); // Change this later to material config function in sidebar
+          if (options.position) object.position.copy(options.position);
+          if (options.rotation) object.rotation.copy(options.rotation);
           object.castShadow = true;
           object.receiveShadow = true;
-          object.position.y = .5;
-          sidebar.saveState(object, {
-            type: "addObject"
-          });
+          if (options.auto == false) {
+            scene.add(object);
+          } else {
+            sidebar.saveState(object, {
+              type: "addObject"
+            });
+            Notiflix.Notify.success(`Added object '${type}'`);
+          }
           sidebar.bakeShadows();
-          Notiflix.Notify.success(`Added object '${type}'`);
         },
         cloneObject: function() {
           if (data.currentObjectFocused) {
             let currentObject = data.currentObjectFocused;
             unfocusObject(currentObject);
             let userData = currentObject.userData;
-            currentObject.userData = {};
+            delete currentObject.userData.highlighted;
+            delete currentObject.userData.focused;
+            delete currentObject.userData.originalMaterial;
+            delete currentObject.userData.defaultMaterial;
+            delete currentObject.userData.parent;
             let clonedObject = currentObject.clone();
             currentObject.userData = userData;
             clonedObject.position.x += .5;
@@ -1462,15 +1905,8 @@
           if (data.currentObjectHighlighted != null) unhighlightObject(data.currentObjectHighlighted);
         }
       }
-      let originalPosition = [];
-      renderer.domElement.addEventListener("mousemove", updateMouse);
-      renderer.domElement.addEventListener("mousedown", function(event) {
-        originalPosition = [event.pageX, event.pageY];
-      });
-      renderer.domElement.addEventListener("mouseout", function(event) {
-        if (data.currentObjectHighlighted != null) unhighlightObject(data.currentObjectHighlighted);
-      });
-      renderer.domElement.addEventListener("click", function(event) {
+      function clickEvent(event) {
+        if (!event.clientX) event.clientX = event.pageX, event.clientY = event.pageY;
         if (Math.abs(originalPosition[0] - event.pageX) > 1 || Math.abs(originalPosition[1] - event.pageY) > 1) return;
         raycaster.setFromCamera(new THREE.Vector2(((event.clientX - 250) / renderer.domElement.clientWidth) * 2 - 1, -(event.clientY / renderer.domElement.clientHeight) * 2 + 1), camera);
         let intersections = raycaster.intersectObjects(scene.children.filter(child => child.type != "TransformControls"));
@@ -1479,18 +1915,51 @@
           if (data.currentObjectFocused == object) {
             unfocusObject(data.currentObjectFocused);
             updateMouse(event);
+            if (data.isMobile && object.userData.highlighted) unhighlightObject(object);
           } else {
             if (data.currentObjectFocused != null) unfocusObject(data.currentObjectFocused);
+            if (!object.userData.highlighted) highlightObject(object);
             focusObject(object);
           }
         } else {
           if (data.currentObjectFocused != null) unfocusObject(data.currentObjectFocused);
         }
+      }
+      let originalPosition = [];
+      let touchStartPosition = [];
+      renderer.domElement.addEventListener("mousemove", updateMouse);
+      renderer.domElement.addEventListener("mousedown", function(event) {
+        originalPosition = [event.pageX, event.pageY];
       });
-
+      renderer.domElement.addEventListener("mouseout", function(event) {
+        if (data.currentObjectHighlighted != null) unhighlightObject(data.currentObjectHighlighted);
+      });
+      renderer.domElement.addEventListener("click", clickEvent);
+      renderer.domElement.addEventListener("touchstart", function(event) {
+        touchStartPosition = [event.pageX, event.pageY];
+      });
+      renderer.domElement.addEventListener("touchend", function(event) {
+        if (Math.abs(touchStartPosition[0] - event.pageX) < 2 && Math.abs(touchStartPosition[1] - event.pageY) < 2) clickEvent(event);
+      });
       sidebar.setLayout(0);
-      openMap("Cargo_Port");
-      animate();
+      let loadingManager = new THREE.LoadingManager();
+      loadingManager.onLoad = function() {
+        openMap("Cargo_Port");
+        animate();
+      };
+      let assetLoader = new THREE.GLTFLoader(loadingManager);
+      for (modelName in assets) {
+        let asset = assets[modelName];
+        assetLoader.load(asset.path, function(model) {
+          model.scene.traverse(child => {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            if (child.name == "Shadow") child.parent.remove(child);
+            child.userData.isImported = true;
+          });
+          asset.model = model;
+        });
+      }
     </script>
   </body>
 </html>

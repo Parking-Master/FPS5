@@ -775,7 +775,6 @@
     <script src="https://parking-master.github.io/Gametime.js-4.0/gametime.min.js"></script>
     <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
     <script src="/js/user.js"></script>
-    <script src="/js/usercreatedmaps.js"></script>
     <div class="pause-menu">
       <div class="pause-menu-wrapper">
         <div class="pause-menu-header">PAUSE MENU</div>
@@ -1194,6 +1193,7 @@
         currentWeapon: null,
         primaryWeapon: null,
         secondaryWeapon: null,
+        customMap: false,
         loadModels: function() {
           for (let i = 0; i < sandbox.models.length; i++) {
             const idSplit = sandbox.models[i].id.split(".");
@@ -1201,7 +1201,7 @@
             const isVehicle = idSplit[0] == "vehicle";
             if ((sandbox.models[i].requiredMaps.includes(sandbox.presets.map) || sandbox.models[i].requiredMaps == "all") && (isVehicle ? sandbox.presets.options.vehicles : true)) {
               if (sandbox.models[i].id == "pose") sandbox.models[i].path = `/models/characters/poses/${sandbox.presets.character}.glb`;
-              new THREE.GLTFLoader(sandbox.loadingManager).load(sandbox.models[i].path, async function(model) {
+              sandbox.gltfLoader.load(sandbox.models[i].path, async function(model) {
                 sandbox.models[i].model = model;
                 sandbox.models[i].loaded = true;
                 scene.add(model.scene);
@@ -1268,6 +1268,7 @@
           });
         },
         loadingManager: new THREE.LoadingManager(),
+        gltfLoader: null,
         models: [
           {
             id: "map.Cargo_Port",
@@ -1277,25 +1278,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Cargo_Port"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
-                map = model.scene;
-                worldOctree.fromGraphNode(map);
-                if (sandbox.presets.options.vehicles) vehiclePhysics.initialize(map);
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material.map) child.material.map.anisotropy = 4;
-                  }
-                });
-                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xffffff,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                scene.add(sky);
-              });
+              sandbox.maps["Cargo_Port"].setEnvironment(model);
             }
           },
           {
@@ -1306,30 +1289,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Lihid"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/1.png", function(skyTexture) {
-                map = model.scene;
-                worldOctree.fromGraphNode(map);
-                directionalLight.position.set(50, 60, -35);
-                directionalLight.shadow.radius = 1;
-                directionalLight.shadow.bias = -0.00001;
-                directionalLight.shadow.normalBias = .3;
-                ambientLight.intensity = .3;
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
-                  }
-                });
-                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xf9c886,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                sky.position.y = 2;
-                scene.add(sky);
-              });
+              sandbox.maps["Lihid"].setEnvironment(model);
             }
           },
           {
@@ -1340,42 +1300,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Haven"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/2.png", function(skyTexture) {
-                map = model.scene;
-                worldOctree.fromGraphNode(map);
-                let envMap = new THREE.PMREMGenerator(renderer).fromEquirectangular(skyTexture).texture;
-                directionalLight.position.set(10, 40, -50);
-                directionalLight.intensity = 1.5;
-                directionalLight.shadow.camera.right = 50;
-                directionalLight.shadow.camera.left = -50;
-                directionalLight.shadow.camera.top = 50;
-                directionalLight.shadow.camera.bottom = -50;
-                ambientLight.intensity = 1;
-                let gravityLifts = [];
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material) {
-                      if (child.material.map) child.material.map.anisotropy = 4;
-                      child.material.envMap = envMap;
-                      child.material.roughness = .2;
-                      child.material.metalness = .3;
-                      child.material.color.setHex(0xffddaa);
-                    }
-                  }
-                  if (child.name.includes("Gravity_Lift")) gravityLifts.push(child);
-                });
-                utils.options.set("GravityLifts", gravityLifts);
-                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xf9c886,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                sky.position.y = 2;
-                scene.add(sky);
-              });
+              sandbox.maps["Haven"].setEnvironment(model);
             }
           },
           {
@@ -1386,32 +1311,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Standoff"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
-                map = model.scene;
-                worldOctree.fromGraphNode(map);
-                directionalLight.position.set(50, 60, -30);
-                directionalLight.intensity = 1.5;
-                directionalLight.shadow.camera.right = 50;
-                directionalLight.shadow.camera.left = -50;
-                directionalLight.shadow.camera.top = 50;
-                directionalLight.shadow.camera.bottom = -50;
-                directionalLight.shadow.radius = 1;
-                ambientLight.intensity = .6;
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material.map) child.material.map.anisotropy = 4;
-                  }
-                });
-                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xffffff,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                scene.add(sky);
-              });
+              sandbox.maps["Standoff"].setEnvironment(model);
             }
           },
           {
@@ -1422,40 +1322,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Apex"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
-                map = model.scene;
-                let nocollisions = [map.getObjectByName("Mesher_MesherMat_0"), map.getObjectByName("Mesher_MesherMat_0_1"), map.getObjectByName("Mesher_MesherMat_0_2"), map.getObjectByName("Mesher_MesherMat_0_3")];
-                nocollisions.forEach(child => child.parent.remove(child));
-                worldOctree.fromGraphNode(map);
-                nocollisions.forEach(child => scene.add(child));
-                if (sandbox.presets.options.vehicles) vehiclePhysics.initialize(map);
-                directionalLight.position.set(-500,100,-500);
-                directionalLight.shadow.camera.far = 1000;
-                directionalLight.shadow.camera.updateProjectionMatrix();
-                directionalLight.intensity = .5;
-                directionalLight.color.setHex(0xffaa55);
-                directionalLight.shadow.camera.right = 50;
-                directionalLight.shadow.camera.left = -50;
-                directionalLight.shadow.camera.top = 50;
-                directionalLight.shadow.camera.bottom = -50;
-                directionalLight.shadow.radius = 1;
-                ambientLight.intensity = .2;
-                ambientLight.color.setHex(0xff5500);
-                renderer.shadowMap.needsUpdate = true;
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                  }
-                });
-                sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xbb1500,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                scene.add(sky);
-              });
+              sandbox.maps["Apex"].setEnvironment(model);
             }
           },
           {
@@ -1466,34 +1333,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Abandoned_City"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
-                map = model.scene;
-                worldOctree.fromGraphNode(map);
-                directionalLight.position.set(-20, 50, 5);
-                directionalLight.shadow.radius = 6;
-                directionalLight.intensity = 1.2;
-                directionalLight.shadow.camera.right = 50;
-                directionalLight.shadow.camera.left = -50;
-                directionalLight.shadow.camera.top = 50;
-                directionalLight.shadow.camera.bottom = -50;
-                ambientLight.intensity = .3;
-                let gravityLifts = [];
-                map.traverse(child => {
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material && child.material.map) child.material.map.anisotropy = 4, child.material.map.needsUpdate = true;
-                  }
-                  if (child.name.includes("Gravity_Lift")) gravityLifts.push(child);
-                });
-                utils.options.set("GravityLifts", gravityLifts);
-                sky = new THREE.Mesh(new THREE.SphereGeometry(250, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xffeecc,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                scene.add(sky);
-              });
+              sandbox.maps["Abandoned_City"].setEnvironment(model);
             }
           },
           {
@@ -1504,40 +1344,7 @@
             removeAfterLoaded: false,
             requiredMaps: ["Vertex"],
             callback: function(model) {
-              textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
-                map = model.scene;
-                let nocollisions = [map.getObjectByName("terrain")];
-                nocollisions.forEach(child => child.parent.remove(child));
-                worldOctree.fromGraphNode(map);
-                nocollisions.forEach(child => scene.add(child));
-                directionalLight.position.set(200, 180, -140);
-                directionalLight.intensity = 1;
-                ambientLight.intensity = .4;
-                directionalLight.shadow.radius = 3;
-                directionalLight.shadow.camera.near = 0.01;
-                directionalLight.shadow.camera.far = 5000;
-                directionalLight.shadow.camera.right = 300;
-                directionalLight.shadow.camera.left = -300;
-                directionalLight.shadow.camera.top = 300;
-                directionalLight.shadow.camera.bottom = -300;
-                directionalLight.shadow.camera.updateProjectionMatrix();
-                directionalLight.shadow.needsUpdate = true;
-                renderer.shadowMap.needsUpdate = true;
-                map.traverse(child => {
-                  child.frustumCulled = false;
-                  if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
-                  }
-                });
-                sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
-                  color: 0xffffff,
-                  map: skyTexture,
-                  side: THREE.BackSide
-                }));
-                scene.add(sky);
-              });
+              sandbox.maps["Vertex"].setEnvironment(model);
             }
           },
           {
@@ -1731,7 +1538,7 @@
             path: "/models/characters/weapons/Machine-Gun.glb",
             model: null,
             loaded: false,
-            requiredMaps: ["Apex", "Lihid"]
+            requiredMaps: []
           },
           {
             id: "propweapon.Ruger-RPR",
@@ -1856,7 +1663,7 @@
             model: null,
             loaded: false,
             removeAfterLoaded: false,
-            requiredMaps: ["Cargo_Port"],
+            requiredMaps: [],
             callback: function(model) {
               if (sandbox.presets.options.vehicles) utils.vehicles.add(model, "Jeep");
             }
@@ -1867,7 +1674,7 @@
             model: null,
             loaded: false,
             removeAfterLoaded: false,
-            requiredMaps: ["Apex"],
+            requiredMaps: [],
             callback: function(model) {
               if (sandbox.presets.options.vehicles) utils.vehicles.add(model, "Warthog", -.54);
             }
@@ -1924,7 +1731,29 @@
                 type: "Machine-Gun",
                 position: [-4.3, 0, -15.9, Math.PI / 2]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                if (sandbox.presets.options.vehicles) vehiclePhysics.initialize(map);
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material.map) child.material.map.anisotropy = 4;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xffffff,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Lihid": {
             ambienceSound: 0,
@@ -1969,7 +1798,34 @@
                 type: "Machine-Gun",
                 position: [-1.8, 0, 10.1, Math.PI]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/1.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                directionalLight.position.set(50, 60, -35);
+                directionalLight.shadow.radius = 1;
+                directionalLight.shadow.bias = -0.00001;
+                directionalLight.shadow.normalBias = .3;
+                ambientLight.intensity = .3;
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xf9c886,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                sky.position.y = 2;
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Haven": {
             ambienceSound: 0,
@@ -2006,7 +1862,46 @@
                 type: "HK-G28",
                 position: [0, 1, -25.4, 0]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/2.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                let envMap = new THREE.PMREMGenerator(renderer).fromEquirectangular(skyTexture).texture;
+                directionalLight.position.set(10, 40, -50);
+                directionalLight.intensity = 1.5;
+                directionalLight.shadow.camera.right = 50;
+                directionalLight.shadow.camera.left = -50;
+                directionalLight.shadow.camera.top = 50;
+                directionalLight.shadow.camera.bottom = -50;
+                ambientLight.intensity = 1;
+                let gravityLifts = [];
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material) {
+                      if (child.material.map) child.material.map.anisotropy = 4;
+                      child.material.envMap = envMap;
+                      child.material.roughness = .2;
+                      child.material.metalness = .3;
+                      child.material.color.setHex(0xffddaa);
+                    }
+                  }
+                  if (child.name.includes("Gravity_Lift")) gravityLifts.push(child);
+                });
+                utils.options.set("GravityLifts", gravityLifts);
+                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xf9c886,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                sky.position.y = 2;
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Standoff": {
             ambienceSound: 0,
@@ -2036,7 +1931,36 @@
                 type: "Machine-Gun",
                 position: [-17.3, 2.7, 25.4, Math.PI / 2]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                directionalLight.position.set(50, 60, -30);
+                directionalLight.intensity = 1.5;
+                directionalLight.shadow.camera.right = 50;
+                directionalLight.shadow.camera.left = -50;
+                directionalLight.shadow.camera.top = 50;
+                directionalLight.shadow.camera.bottom = -50;
+                directionalLight.shadow.radius = 1;
+                ambientLight.intensity = .6;
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material.map) child.material.map.anisotropy = 4;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(100, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xffffff,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Apex": {
             ambienceSound: 0,
@@ -2082,7 +2006,44 @@
                 type: "HK-G28",
                 position: [-4, .5, -16.9, Math.PI]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
+                map = model.scene;
+                let nocollisions = [map.getObjectByName("Mesher_MesherMat_0"), map.getObjectByName("Mesher_MesherMat_0_1"), map.getObjectByName("Mesher_MesherMat_0_2"), map.getObjectByName("Mesher_MesherMat_0_3")];
+                nocollisions.forEach(child => child.parent.remove(child));
+                worldOctree.fromGraphNode(map);
+                nocollisions.forEach(child => scene.add(child));
+                if (sandbox.presets.options.vehicles) vehiclePhysics.initialize(map);
+                directionalLight.position.set(-500,100,-500);
+                directionalLight.shadow.camera.far = 1000;
+                directionalLight.shadow.camera.updateProjectionMatrix();
+                directionalLight.intensity = .5;
+                directionalLight.color.setHex(0xffaa55);
+                directionalLight.shadow.camera.right = 50;
+                directionalLight.shadow.camera.left = -50;
+                directionalLight.shadow.camera.top = 50;
+                directionalLight.shadow.camera.bottom = -50;
+                directionalLight.shadow.radius = 1;
+                ambientLight.intensity = .2;
+                ambientLight.color.setHex(0xff5500);
+                renderer.shadowMap.needsUpdate = true;
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xbb1500,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Abandoned_City": {
             ambienceSound: 0,
@@ -2109,7 +2070,38 @@
                 type: "Remington-870",
                 position: [-19.6, 1.1, -7, Math.PI / 2]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/0.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                directionalLight.position.set(-20, 50, 5);
+                directionalLight.shadow.radius = 6;
+                directionalLight.intensity = 1.2;
+                directionalLight.shadow.camera.right = 50;
+                directionalLight.shadow.camera.left = -50;
+                directionalLight.shadow.camera.top = 50;
+                directionalLight.shadow.camera.bottom = -50;
+                ambientLight.intensity = .3;
+                let gravityLifts = [];
+                map.traverse(child => {
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material && child.material.map) child.material.map.anisotropy = 4, child.material.map.needsUpdate = true;
+                  }
+                  if (child.name.includes("Gravity_Lift")) gravityLifts.push(child);
+                });
+                utils.options.set("GravityLifts", gravityLifts);
+                sky = new THREE.Mesh(new THREE.SphereGeometry(250, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xffeecc,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
           },
           "Vertex": {
             ambienceSound: 1,
@@ -2144,7 +2136,44 @@
                 type: "AR-15",
                 position: [-3.1, .5, 0, Math.PI / 2]
               }
-            ]
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/3.png", function(skyTexture) {
+                map = model.scene;
+                let nocollisions = [map.getObjectByName("terrain")];
+                nocollisions.forEach(child => child.parent.remove(child));
+                worldOctree.fromGraphNode(map);
+                nocollisions.forEach(child => scene.add(child));
+                directionalLight.position.set(200, 180, -140);
+                directionalLight.intensity = 1;
+                ambientLight.intensity = .4;
+                directionalLight.shadow.radius = 3;
+                directionalLight.shadow.camera.near = 0.01;
+                directionalLight.shadow.camera.far = 5000;
+                directionalLight.shadow.camera.right = 300;
+                directionalLight.shadow.camera.left = -300;
+                directionalLight.shadow.camera.top = 300;
+                directionalLight.shadow.camera.bottom = -300;
+                directionalLight.shadow.camera.updateProjectionMatrix();
+                directionalLight.shadow.needsUpdate = true;
+                renderer.shadowMap.needsUpdate = true;
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material.map) child.material.map.anisotropy = 2, child.material.map.needsUpdate = true;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xffffff,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
           },
         },
         weapons: {
@@ -5453,7 +5482,7 @@
               const mapVehicle = sandbox.maps[sandbox.presets.map].vehicles[i];
               if (mapVehicle.type != type) return;
               const vehicle = i + 1 == amountOfVehicles ? model.scene : model.scene.clone();
-              vehicle.position.set(mapVehicle.position[0], mapVehicle.position[1], mapVehicle.position[2]);
+              vehicle.position.set(mapVehicle.position[0], mapVehicle.position[1] + .5, mapVehicle.position[2]);
               vehicle.rotation.order = "YXZ";
               scene.add(vehicle);
               let mass = null;
@@ -6317,6 +6346,7 @@
       let highestProgress = 0;
       let lastItemLoadedTime = null;
       let progressTimeReports = [];
+      sandbox.gltfLoader = new THREE.GLTFLoader(sandbox.loadingManager);
       sandbox.loadingManager.onProgress = function(url, itemsLoaded, itemsTotal) {
         const progress = itemsLoaded / itemsTotal;
         if (progress < highestProgress) return;
@@ -6437,6 +6467,47 @@
           }
           if (lobbyMatch) {
             lobbyFound = true;
+            if (lobby.map.startsWith("custom:")) {
+              sandbox.customMap = true;
+              lobby.map = lobby.map.replace("custom:", "");
+              sandbox.maps[lobby.map] = {
+                ambienceSound: 0,
+                spawnPoints: [],
+                vehicles: [],
+                weapons: []
+              };
+              new THREE.GLTFLoader().load("https://parkingmaster-cloud.serveousercontent.com/extension/fps5custommaps/get/" + lobby.map, function(model) {
+                let map = model.scene;
+                sandbox.maps[lobby.map].spawnPoints = map.userData.spawnPoints;
+                sandbox.maps[lobby.map].vehicles = map.userData.vehicles;
+                sandbox.maps[lobby.map].weapons = map.userData.weapons;
+                next();
+              });
+              sandbox.models.push({
+                id: "map." + lobby.map,
+                path: "https://parkingmaster-cloud.serveousercontent.com/extension/fps5custommaps/get/" + lobby.map,
+                model: null,
+                loaded: false,
+                removeAfterLoaded: false,
+                requiredMaps: [lobby.map],
+                callback: function(model) {
+                  sandbox.maps[model.scene.userData.baseMap].setEnvironment(model, function() {
+                    map.traverse(child => {
+                      if (child.userData.isSky) {
+                        child.parent.remove(child);
+                        if (child.userData.isCustomSky) {
+                          sky.material.map = child.material.map;
+                          sky.material.map.encoding = THREE.LinearEncoding;
+                          sky.material.map.needsUpdate = true;
+                        }
+                      }
+                    });
+                  });
+                }
+              });
+            } else {
+              next();
+            }
             function next() {
               sandbox.settings = user.data.settings;
               sandbox.presets.character = user.data.character;
@@ -6462,7 +6533,7 @@
               sandbox.presets.map = lobby.map;
               sandbox.presets.mode = lobby.mode;
               GamepadControls = new GamepadApiControls();
-              utils.ui.elements.loadingScreenMain.style.backgroundImage = "url(/images/maps/" + sandbox.presets.map + ".png)";
+              utils.ui.elements.loadingScreenMain.style.backgroundImage = sandbox.customMap ? `url(https://parkingmaster-cloud.serveousercontent.com/extension/fps5custommaps/preview/${lobby.map})` : `url(/images/maps/${sandbox.presets.map}.png)`;
               utils.ui.elements.loadingScreenMain.querySelector(".mode-value").textContent = sandbox.presets.mode;
               utils.ui.elements.loadingScreenMain.querySelector(".map-value").textContent = sandbox.presets.map.replace(/_/g, " ");
               utils.ui.elements.loadingScreenMain.querySelector(".kill-limit-value").textContent = sandbox.presets.options.scoreLimit == null ? "unlimited" : sandbox.presets.options.scoreLimit;
@@ -6517,6 +6588,11 @@
                         utils.models.get("propweapon." + weapon.type).requiredMaps.push(sandbox.presets.map);
                       });
                     }
+                    if (sandbox.presets.options.vehicles) {
+                      sandbox.maps[sandbox.presets.map].vehicles.forEach(vehicle => {
+                        utils.models.get("vehicle." + vehicle.type).requiredMaps.push(sandbox.presets.map);
+                      });
+                    }
                     if (sandbox.presets.loadout.indexOf("random") > -1) sandbox.models.forEach(model => { if (model.id.startsWith("weapon.") || model.id.startsWith("propweapon.")) model.requiredMaps.push(sandbox.presets.map) });
                     sandbox.loadModels();
                   } else if (players.length > sandbox.presets.options.playersNeeded) {
@@ -6531,10 +6607,11 @@
                       let playersNeededToStart = sandbox.presets.options.playersNeeded - players.length;
                       utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").style.opacity = "1";
                       if (lobby.code) {
-                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><p>CODE: ${lobby.code}</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><p>CODE: ${lobby.code}</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button>`;
                       } else {
-                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button><button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
+                        utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML = `<p>WAITING FOR ${playersNeededToStart} PLAYER${playersNeededToStart == 1 ? "" : "S"} TO START</p><button onclick="utils.game.copyLink()"><img src="/images/menu/link.png"> Copy Link</button>`;
                       }
+                      if (/\b(Cargo_Port|Lihid|Abandonded_City)\b/.test(lobby.map)) utils.ui.elements.loadingScreen.querySelector(".loading-screen-dialog").innerHTML += `<button onclick="utils.game.addBot('${lobby.name}')" class="add-bot-button">Add Bot</button>`;
                     }
                   }
                 }
@@ -6545,13 +6622,6 @@
               };
               gametime.useFasterServer = true;
               gametime.connect();
-            }
-            if (lobby.map.startsWith("user-created:")) {
-              lobby.map = lobby.map.replace("user-created:", "");
-              Notiflix.Loading.circle("Loading user-created map...");
-              userCreatedMaps.load(lobby.map, () => (Notiflix.Loading.remove(), next()));
-            } else {
-              next();
             }
           }
         }

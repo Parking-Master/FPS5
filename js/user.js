@@ -328,6 +328,25 @@ user = {
         error();
       }
     });
+  },
+  publishCustomMap: function(file, name, preview, callback, error) {
+    const formData = new FormData();
+    formData.append("file", file, name);
+    formData.append("name", name);
+    formData.append("preview", preview, name);
+    fetch("https://parkingmaster-cloud.serveousercontent.com/extension/fps5custommaps/add", {
+      method: "POST",
+      body: formData
+    }).then(function(response) {
+      if (response.status == 200) {
+        callback();
+      } else {
+        error(response.status);
+      }
+    });
+  },
+  listCustomMaps: function(callback) {
+    fetch("https://parkingmaster-cloud.serveousercontent.com/extension/fps5custommaps/list").then(response => response.json()).then(callback);
   }
 };
 user.load();
