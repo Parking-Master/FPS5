@@ -1,5 +1,5 @@
 # <img src="/favicon.png" width="30"> FPS5
-A browser FPS game based off of Halo 4 and Halo Infinite, made with pure JavaScript.
+A multiplayer browser FPS game based off of Halo 4 and Halo Infinite, made with pure JavaScript.
 
 FPS5 has a Lobby style multiplayer experience along with 8 maps, 17 weapons, and 2 characters to choose from.
 
@@ -13,11 +13,14 @@ No modern FPS games exist yet that you can play on any device from your browser,
 
 You just go to the game, click <kbd>__Find Lobby__</kbd>, and click a lobby that interests you. You don't need to have a super high-end computer to play it and it's completely free.
 
-## Where do I play it?
+## Great, now where do I play it?
 FPS5 is now available to play at:
 <br>
-<kbd>[5.fps.webredirect.org](https://5.fps.webredirect.org)</kbd>
 <br>
+[`5.fps.webredirect.org`](https://5.fps.webredirect.org)
+<br>
+<br>
+If you experience any bugs in the game, you can open an [Issue](https://github.com/Parking-Master/FPS5/issues) and let us know.
 
 ## Comparison
 ### Performance
@@ -37,6 +40,9 @@ Per Second | 23 | 42
 
 Total framerate improvement: __183%__
 
+### Compatibility
+FPS5 is the most compatible FPS game we've ever built. It has been successfully tested on iPad 9th gen Safari, iPhone 13 Safari, Windows 11 Firefox 120+, and Macbook Pro 2025 Safari. It is also cross-platform, supporting Touch Screen, Xbox Controller, and Keyboard/Mouse gameplay.
+
 ### Fun & User-experience
 We brought back a lot of things from the original FPS that players liked, such as lobbies, a world chat, and several old in-game weapons and maps.
 
@@ -51,3 +57,39 @@ Last seen in FPS2, the forge mode allows players to build custom maps and publis
 
 ## Miscellaneous
 ### Maps
+<h3 align="center">Cargo Port</h3>
+
+_<p align="center">"As seen in every FPS game, this is an active Cargo Container Storage Unit with no way out. Holds up to 4 players."</p>_
+<img src="/images/maps/Cargo_Port.png" alt="Cargo Port">
+<br>
+<h3 align="center">Lihid</h3>
+
+_<p align="center">"Just inland of California, this storage unit was once used for storing gold during the Gold Rush, but was abandoned shortly after. Holds up to 6 players."</p>_
+<img src="/images/maps/Lihid.png" alt="Lihid">
+<br>
+<h3 align="center">Haven</h3>
+
+_<p align="center">"Resting high above Requiem’s surface, harmonic-resonance platforms appear to facilitate the monitoring and management of the shield world’s solar preservation system. These elaborate machines enable artificial planets to support their immense populations of indigenous life. Holds up to 8 players."</p>_
+<img src="/images/maps/Haven.png" alt="Haven">
+<br>
+<h3 align="center">Standoff</h3>
+
+_<p align="center">"A small deserted town somewhere in east Mexico that now serves as a battlefield. Holds up to 6 players."</p>_
+<img src="/images/maps/Standoff.png" alt="Standoff">
+<br>
+<h3 align="center">Abandoned City</h3>
+
+_<p align="center">"An old abandoned city map with lots of room and hiding spots on top of buildings. Good for sniper matches. Holds up to 8 players."</p>_
+<img src="/images/maps/Abandoned_City.png" alt="Abandoned City">
+<br>
+<h3 align="center">Vertex</h3>
+
+_<p align="center">"Nicknamed "The Floating Forest" because of its high altitude in the mountains, Vertex (meaning "Vertical Existence") is one of the most popular planets in its universe because of its unlimited scenery and hospitality. Holds up to 8 players."</p>_
+<img src="/images/maps/Vertex.png" alt="Vertex">
+<br>
+<h3 align="center">Apex</h3>
+
+_<p align="center">"After a 100-mile-radius asteroid collided with it millions of years ago, Apex (meaning "Alternate Existence") is a dwarf planet that was broken off of planet Vertex millions of years ago, and forcibly thrown out of the greener part of space. It is now a toxic desert, far from any civilization. Holds up to 4 players."</p>_
+<img src="/images/maps/Apex.png" alt="Apex">
+
+### Weapons
