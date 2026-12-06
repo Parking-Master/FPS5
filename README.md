@@ -89,7 +89,7 @@ _<p align="center">"Nicknamed "The Floating Forest" because of its high altitude
 <br>
 <h3 align="center">Apex</h3>
 
-_<p align="center">"After a 100-mile-radius asteroid collided with it millions of years ago, Apex (meaning "Alternate Existence") is a dwarf planet that was broken off of planet Vertex millions of years ago, and forcibly thrown out of the greener part of space. It is now a toxic desert, far from any civilization. Holds up to 4 players."</p>_
+_<p align="center">"After a 100-mile-radius asteroid collided with planet Vertex millions of years ago, Apex (meaning "Alternate Existence") is a dwarf planet that was broken off of Vertex and forcibly thrown out of the greener part of space. It is now a highly toxic desert, far from any civilization. Holds up to 4 players."</p>_
 <img src="/images/maps/Apex.png" alt="Apex">
 
 ### Weapons
