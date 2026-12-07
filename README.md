@@ -197,18 +197,6 @@ Even though we call it a Sniper Rifle, the Ruger RPR is technically a Precision 
 - Range: 10/10
 - Fire Rate: 7.8/10
 
-
-#### Ruger-RPR Sniper Rifle
-Even though we call it a Sniper Rifle, the Ruger RPR is technically a Precision Rifle, but due to its accuracy and high power, it is intended more for snipers.
-
-<kbd><img src="/images/weapon-previews/Ruger-RPR.png" width="200"></kbd>
-
-- Damage (per shot): 60%
-- Headshot Damage (per shot): 100%+
-- Accuracy: 9.9/10
-- Range: 10/10
-- Fire Rate: 7.8/10
-
 #### FN-502 Pistol
 Basic 9mm Pistol that holds a decent amount of ammo and has great damage, even at long distances.
 
@@ -258,7 +246,7 @@ Halo Reach Grenade Launcher that fires powerful 40mm Detonating Rounds at great 
 
 <kbd><img src="/images/weapon-previews/M319-Grenade-Launcher.png" width="200"></kbd>
 
-- Damage (at closest possible distance): 100%
+- Damage (at closest possible distance): 100%+
 - Accuracy: 8/10
 - Range: 8/10
 - Fire Rate: 2.8/10
@@ -268,7 +256,7 @@ Similar to the M319 Grenade Launcher, firing 40mm Detonating Rounds, except this
 
 <kbd><img src="/images/weapon-previews/Grenade-Launcher.png" width="200"></kbd>
 
-- Damage (per shot at closest possible distance): 100%
+- Damage (per shot at closest possible distance): 100%+
 - Accuracy: 8/10
 - Range: 8/10
 - Fire Rate: 10/10
@@ -278,7 +266,7 @@ Classic Halo SPNKr Rocket Launcher which has a wide explosion radius and holds 2
 
 <kbd><img src="/images/weapon-previews/Rocket-Launcher.png" width="200"></kbd>
 
-- Damage (per shot at closest possible distance): 100%
+- Damage (per shot at closest possible distance): 100%+
 - Accuracy: 7/10
 - Range: 10/10
 - Fire Rate: 6.5/10
@@ -292,3 +280,35 @@ Hand-held artilery weapon with a revolving barrel that holds 6 mini rockets, whi
 - Accuracy: 6.5/10
 - Range: 10/10
 - Fire Rate: 9.5/10
+
+### Vehicles
+#### 1960's Military Jeep
+Classic Military Jeep with decent speed and horsepower. Not much cover from weapons due to lacking doors.
+
+<kbd><img src="/images/vehicle-previews/Jeep.png" width="300"></kbd>
+
+#### Halo 3 Warthog
+Warthog from Halo 3 which supports rough terrain and hills thanks to its 1,000 HP. Much harder to destroy than the Jeep.
+
+<kbd><img src="/images/vehicle-previews/Warthog.png" width="300"></kbd>
+
+### Characters
+#### Raven
+Originally introduced in FPS3 as a Class I armor, The Raven is a newer Class II armor, offering things like advanced vision using tech goggles - along with upgraded armor abilities such as active camo.
+
+<kbd><img src="/images/character-previews/Raven.gif" height="300"></kbd>
+
+#### FOTUS
+The FOTUS Armor, which stands for Fist Of The Unicorn Skin, is a metafictional joke character originally from Halo 4 multiplayer. The spike on its helmet is a reference to the "Unicorn" in the name.
+
+<kbd><img src="/images/character-previews/FOTUS.gif" height="300"></kbd>
+
+## Documentation
+
+## Credits
+Thanks to everyone in this list. This game wouldn't be possible without them.
+
+## License
+###### Copyright &copy; 2021-2026 Parking-Master
+###### Copyright &copy; 2026 FPS5
+Licensed under the [MIT License](/LICENSE).
