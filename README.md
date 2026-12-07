@@ -77,6 +77,11 @@ _<p align="center">"Resting high above Requiem’s surface, harmonic-resonance p
 _<p align="center">"A small deserted town somewhere in east Mexico that now serves as a battlefield. Holds up to 6 players."</p>_
 <img src="/images/maps/Standoff.png" alt="Standoff">
 <br>
+<h3 align="center">Ghost City</h3>
+
+_<p align="center">"Spacious city map with old buildings. Its long but narrow style makes it perfect for 1v1 matches. Holds up to 4 players."</p>_
+<img src="/images/maps/Ghost_City.png" alt="Ghost City">
+<br>
 <h3 align="center">Abandoned City</h3>
 
 _<p align="center">"An old abandoned city map with lots of room and hiding spots on top of buildings. Good for sniper matches. Holds up to 8 players."</p>_
