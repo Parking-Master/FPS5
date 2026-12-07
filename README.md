@@ -98,3 +98,197 @@ _<p align="center">"After a 100-mile-radius asteroid collided with planet Vertex
 <img src="/images/maps/Apex.png" alt="Apex">
 
 ### Weapons
+#### AK-74 Assault Rifle
+Basic fully-automatic Assault Rifle. Delivers more power than the common AK-47 due to its 5.45x39mm ammunition rather than the usual 7.62x39mm.
+
+<kbd><img src="/images/weapon-previews/AK-74.png" width="200"></kbd>
+
+- Damage (per shot): 10%
+- Headshot Damage (per shot): 11%
+- Accuracy: 3/10
+- Range: 4.3/10
+- Fire Rate: 6.4/10
+
+#### AR-15 Precision Rifle
+We took the typical AR-15 and made it a semi-automatic Marksman Rifle. Comes with a tactical night vision scope for better accuracy, and armor-piercing 5.56 rounds for more damage.
+
+<kbd><img src="/images/weapon-previews/AR-15.png" width="200"></kbd>
+
+- Damage (per shot): 20%
+- Headshot Damage (per shot): 40%
+- Accuracy: 8.7/10
+- Range: 6.6/10
+- Fire Rate: 9.5/10
+
+#### Ace-35r Battle Rifle
+As seen as the default weapon in the original FPS, this burst-fire Battle Rifle splits accuracy and fire rate perfectly to form a unique rifle fit for any battlefield.
+
+<kbd><img src="/images/weapon-previews/Ace-35r.png" width="200"></kbd>
+
+- Damage (per burst fire): 27%
+- Headshot Damage (per burst fire): 39%
+- Accuracy: 3.6/10
+- Range: 5/10
+- Fire Rate: 9.6/10
+
+#### SCAR-H Sub Machine Gun
+Essentially a hybrid between an AR and SMG, this fully-automatic SCAR-H delivers great power to make up for its low amount of ammo and low accuracy.
+
+<kbd><img src="/images/weapon-previews/SCAR-H.png" width="200"></kbd>
+
+- Damage (per shot): 9%
+- Headshot Damage (per shot): 10%
+- Accuracy: 2.5/10
+- Range: 4/10
+- Fire Rate: 6.5/10
+
+#### 30-SST Mini UZI
+The 30-SST fires so fast that it can fire 2 or 3 rounds in the time it takes you to blink. Its high amount of ammo and fire rate make up for its low damage.
+
+<kbd><img src="/images/weapon-previews/30-SST.png" width="200"></kbd>
+
+- Damage (per shot): 5%
+- Headshot Damage (per shot): 5%
+- Accuracy: 2.2/10
+- Range: 4/10
+- Fire Rate: 9.7/10
+
+#### Machine Gun
+This hand-held LMG fires .50BMG rounds at high precision, fire rate, and with lots of ammo, making it one of the most powerful weapons in the game. A similar weapon is also equipped as Warthog turrets by default.
+
+<kbd><img src="/images/weapon-previews/Machine-Gun.png" width="200"></kbd>
+
+- Damage (per shot): 10%
+- Headshot Damage (per shot): 10%
+- Accuracy: 8/10
+- Range: 10/10
+- Fire Rate: 9.2/10
+
+#### Remington 870 Shotgun
+12 guage shotgun that packs a punch at close range. Similar to the Halo 4 shotgun which instantly takes out enemies when close enough.
+
+<kbd><img src="/images/weapon-previews/SCAR-H.png" width="200"></kbd>
+
+- Damage (per buckshot pellet): 23%
+- Headshot Damage (per buckshot pellet): 25%
+- Accuracy: 2/10
+- Range: 3.5/10
+- Fire Rate: 7/10
+
+#### HK-G28 Sniper Rifle
+Heavy Sniper Rifle that fires .50BMG armor-piercing rounds. The FPS5 version was slightly modified to have an extended barrel for better accuracy.
+
+<kbd><img src="/images/weapon-previews/HK-G28.png" width="200"></kbd>
+
+- Damage (per shot): 50%
+- Headshot Damage (per shot): 100%+
+- Accuracy: 9.8/10
+- Range: 10/10
+- Fire Rate: 3.9/10
+
+#### Ruger-RPR Sniper Rifle
+Even though we call it a Sniper Rifle, the Ruger RPR is technically a Precision Rifle, but due to its accuracy and high power, it is intended more for snipers.
+
+<kbd><img src="/images/weapon-previews/Ruger-RPR.png" width="200"></kbd>
+
+- Damage (per shot): 60%
+- Headshot Damage (per shot): 100%+
+- Accuracy: 9.9/10
+- Range: 10/10
+- Fire Rate: 7.8/10
+
+
+#### Ruger-RPR Sniper Rifle
+Even though we call it a Sniper Rifle, the Ruger RPR is technically a Precision Rifle, but due to its accuracy and high power, it is intended more for snipers.
+
+<kbd><img src="/images/weapon-previews/Ruger-RPR.png" width="200"></kbd>
+
+- Damage (per shot): 60%
+- Headshot Damage (per shot): 100%+
+- Accuracy: 9.9/10
+- Range: 10/10
+- Fire Rate: 7.8/10
+
+#### FN-502 Pistol
+Basic 9mm Pistol that holds a decent amount of ammo and has great damage, even at long distances.
+
+<kbd><img src="/images/weapon-previews/FN-502.png" width="200"></kbd>
+
+- Damage (per shot): 18%
+- Headshot Damage (per shot): 24%
+- Accuracy: 8/10
+- Range: 6/10
+- Fire Rate: 9.5/10
+
+#### XD Mod.2 Compact Pistol
+Very compact and lightweight pistol with suprising power thanks to armor-piercing 9mm rounds (yes, armor-piercing rounds in a pistol). Very easy to aim and good for beginner shooters.
+
+<kbd><img src="/images/weapon-previews/XD-Mod-2.png" width="200"></kbd>
+
+- Damage (per shot): 16%
+- Headshot Damage (per shot): 26%
+- Accuracy: 8.4/10
+- Range: 6.5/10
+- Fire Rate: 9.2/10
+
+#### .50AE Desert Eagle
+No explanation needed. Beautifully designed pistol that fires .50AE. Its large amount of recoil and power makes it feel like a hand-held Sniper Rifle rather than a pistol.
+
+<kbd><img src="/images/weapon-previews/Desert-Eagle.png" width="200"></kbd>
+
+- Damage (per shot): 21%
+- Headshot Damage (per shot): 28%
+- Accuracy: 5/10
+- Range: 9.1/10
+- Fire Rate: 4.1/10
+
+#### Cell Phone Gun
+Not the greatest due to extremely low accuracy and only firing one round, though the rounds do deliver quite a punch if they even end up hitting the target. The handle folds inward to form what looks like an iPhone, tricking enemies.
+
+<kbd><img src="/images/weapon-previews/Phone-Gun.png" width="200"></kbd>
+
+- Damage (per shot): 18%
+- Headshot Damage (per shot): 24%
+- Accuracy: 1/10
+- Range: 3.9/10
+- Fire Rate: 1/10
+
+#### M319 Grenade Launcher
+Halo Reach Grenade Launcher that fires powerful 40mm Detonating Rounds at great distance.
+
+<kbd><img src="/images/weapon-previews/M319-Grenade-Launcher.png" width="200"></kbd>
+
+- Damage (at closest possible distance): 100%
+- Accuracy: 8/10
+- Range: 8/10
+- Fire Rate: 2.8/10
+
+#### Revolving Grenade Launcher
+Similar to the M319 Grenade Launcher, firing 40mm Detonating Rounds, except this one rapid-fires 6 powerful grenades very quickly, making it easily the most powerful weapon in the game.
+
+<kbd><img src="/images/weapon-previews/Grenade-Launcher.png" width="200"></kbd>
+
+- Damage (per shot at closest possible distance): 100%
+- Accuracy: 8/10
+- Range: 8/10
+- Fire Rate: 10/10
+
+#### SPNKr Rocket Launcher
+Classic Halo SPNKr Rocket Launcher which has a wide explosion radius and holds 2 rockets at once with a rotating barrel.
+
+<kbd><img src="/images/weapon-previews/Rocket-Launcher.png" width="200"></kbd>
+
+- Damage (per shot at closest possible distance): 100%
+- Accuracy: 7/10
+- Range: 10/10
+- Fire Rate: 6.5/10
+
+#### MLRS Rocket Cannon
+Hand-held artilery weapon with a revolving barrel that holds 6 mini rockets, which can be rapid-fired.
+
+<kbd><img src="/images/weapon-previews/MLRS.png" width="200"></kbd>
+
+- Damage (per shot at closest possible distance): 50%
+- Accuracy: 6.5/10
+- Range: 10/10
+- Fire Rate: 9.5/10
