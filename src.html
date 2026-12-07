@@ -1348,6 +1348,17 @@
             }
           },
           {
+            id: "map.Ghost_City",
+            path: "/models/maps/Ghost_City.glb",
+            model: null,
+            loaded: false,
+            removeAfterLoaded: false,
+            requiredMaps: ["Ghost_City"],
+            callback: function(model) {
+              sandbox.maps["Ghost_City"].setEnvironment(model);
+            }
+          },
+          {
             id: "pose",
             path: null,
             model: null,
@@ -2166,6 +2177,72 @@
                   }
                 });
                 sky = new THREE.Mesh(new THREE.SphereGeometry(720, 25, 25), new THREE.MeshBasicMaterial({
+                  color: 0xffffff,
+                  map: skyTexture,
+                  side: THREE.BackSide
+                }));
+                scene.add(sky);
+                callback();
+              });
+            }
+          },
+          "Ghost_City": {
+            ambienceSound: 0,
+            spawnPoints: [
+              [30,-.4,0,0,Math.PI/2,0],
+              [29.5,-.4,-8.7,0,Math.PI,0],
+              [33.2,-.4,9.4,0,Math.PI/2,0],
+              [14.1,-.4,-5.2,0,Math.PI,0],
+              [-.1,-.4,-4.1,0,Math.PI/2,0],
+              [-10.8,-.1,-4.6,0,Math.PI,0],
+              [-29.2,-.5,-11,0,Math.PI,0],
+              [-33.1,-.4,-.2,0,-Math.PI/2,0],
+              [-30.4,-.5,10.1,0,0,0],
+              [-20.7,-.4,4,0,0,0],
+              [-25.6,-1.9,32.1,0,-Math.PI/2,0],
+              [-11.6,-1.9,48.4,0,0,0],
+              [5.2,-1.8,42,0,0,0]
+            ],
+            vehicles: [],
+            weapons: [
+              {
+                type: "Rocket-Launcher",
+                position: [0, 0, 0, 0]
+              },
+              {
+                type: "Remington-870",
+                position: [-29.4, 0, -.2, Math.PI / 2]
+              },
+              {
+                type: "HK-G28",
+                position: [32.9, .2, -4.9, -Math.PI / 2]
+              },
+              {
+                type: "Grenade-Launcher",
+                position: [5.2, 0, 41.9, Math.PI]
+              }
+            ],
+            setEnvironment: function(model, callback = () => {}) {
+              textureLoader.load("/images/assets/skies/4.png", function(skyTexture) {
+                map = model.scene;
+                worldOctree.fromGraphNode(map);
+                ambientLight.intensity = .3;
+                directionalLight.shadow.camera.right = 40;
+                directionalLight.shadow.camera.left = -40;
+                directionalLight.shadow.camera.top = 40;
+                directionalLight.shadow.camera.bottom = -40;
+                directionalLight.shadow.camera.updateProjectionMatrix();
+                directionalLight.shadow.needsUpdate = true;
+                renderer.shadowMap.needsUpdate = true;
+                map.traverse(child => {
+                  child.frustumCulled = false;
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material.map) child.material.map.anisotropy = 4, child.material.map.needsUpdate = true;
+                  }
+                });
+                sky = new THREE.Mesh(new THREE.SphereGeometry(500, 25, 25), new THREE.MeshBasicMaterial({
                   color: 0xffffff,
                   map: skyTexture,
                   side: THREE.BackSide
