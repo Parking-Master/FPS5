@@ -3,12 +3,19 @@ A multiplayer browser FPS game based off of Halo 4 and Halo Infinite, made with 
 
 FPS5 has a Lobby style multiplayer experience along with 8 maps, 17 weapons, and 2 characters to choose from.
 
-<img width="20%" src="https://github.com/user-attachments/assets/07bef72e-d483-46f1-bd9e-430575a712f9">
+<img width="20%" src="https://github.com/user-attachments/assets/07bef72e-d483-46f1-bd9e-430575a712f9" />
 <img width="20%" src="https://github.com/user-attachments/assets/d82d5586-261a-44c9-a976-e83e23105be8" />
 <img width="20%" src="https://github.com/user-attachments/assets/1be43ec4-5fe2-4288-ac87-5fe112fdd5d2" />
 <img width="20%" src="https://github.com/user-attachments/assets/e7955429-4982-4f3b-837c-e37abcc5d4a7" />
 
-## The inspiration
+<br>
+<br>
+
+[![Three.js](https://shields.io/badge/Three.js-r140-black?logo=threedotjs&style=flat)](https://threejs.org)
+[![Gametime.js](https://shields.io/badge/Gametime.js-4.0-yellow?logo=javascript&style=flat)](https://github.com/Parking-Master/Gametime.js-4.0)
+[![Cannon.js](https://shields.io/badge/Cannon.js-gray?logo=github&style=flat)](https://schteppe.github.io/cannon.js/)
+
+## What's the point?
 No modern FPS games exist yet that you can play on any device from your browser, so the FPS series is built around the idea of a modern multiplayer shooter that you don't need to install or buy.
 
 You just go to the game, click <kbd>__Find Lobby__</kbd>, and click a lobby that interests you. You don't need to have a super high-end computer to play it and it's completely free.
@@ -55,8 +62,28 @@ That's right! We brought back the World Chat last seen in FPS3. Just like before
 #### Forge Mode
 Last seen in FPS2, the forge mode allows players to build custom maps and publish them to the cloud, where other players can choose your map from the menu and play on it. Though the idea was the same in FPS and FPS2 for the Forge Mode, it was nothing like it is in FPS5. You can now pick a base map (8 to choose from), set a custom sky texture, import your own models, set object textures (preset textures you can choose from or you can upload your own), and add stuff like Spawn Points and Weapon Drops.
 
+### What's new
+- Instead of loading all models at once, FPS5 only loads the models the game will be using
+- Added a fully-working Forge Mode that allows players to create and publish maps to the cloud
+- Added back the World Chat from FPS, FPS2, and FPS3
+- Removed The Store for simplicity. You can customize your loadout and preferences without needing an account either
+- Added a loadout box in the main menu that shows what you weapons and character you currently have equipped
+- Added working vehicles using physics by [Cannon.js](https://schteppe.github.io/cannon.js/)
+
+<details>
+  <summary>To-do for next game</summary>
+
+- Octree has been used for first-person physics for FPS3, FPS-X, and FPS5. We want to remove Octree and only use Cannon.js for all physics (first-person, vehicles, ragdolls, etc.)
+- Instead of using the usual _floating gun_ method for first-person views, we want to make character models more lightweight, and use them for both first-person and third-person views, where the camera is attached to the head. This can allow for better performance, faster loading time, and more simple logic in the code
+- On top of using a character model for first-person views, we would no longer need a separate folder for simplified models of weapons, since we could have each default weapon model (without floating arms) that has defined joint positions, and those joints can attach to the character model's arms and hands
+- FPS5 already uses Cannon.js for vehicle physics but doesn't use `RaycastVehicle`. For more realistic physics (e.g. suspension and crash physics), we want to use `RaycastVehicle` next time. We also want to make vehicles be able to ride over _any_ terrain, not just boxes
+- Another thing that can improve performance and framerate a lot is using a 2d `<canvas>` as the in-game UI rather than using HTML elements. The reason for this is:
+  - Updating HTML elements while rendering Three.js will always cause some stutter (this stutter also affects aiming, which is annoying) because updating an HTML element requires an entire DOM update. The game is constantly updating the UI, including the radar, shields, ammo counter, reticle, and even special effects like vignette, which causes a huge decrease in performance
+   - Everything in the UI can be updated at once with no stutter, and it can be updated within the main render loop so everything is in sync. Using a canvas also lets us design a UI that's more complex than CSS allows
+</details>
+
 ## Miscellaneous
-### Maps
+### Maps (8)
 <h3 align="center">Cargo Port</h3>
 
 _<p align="center">"As seen in every FPS game, this is an active Cargo Container Storage Unit with no way out. Holds up to 4 players."</p>_
@@ -97,7 +124,7 @@ _<p align="center">"Nicknamed "The Floating Forest" because of its high altitude
 _<p align="center">"After a 100-mile-radius asteroid collided with planet Vertex millions of years ago, Apex (meaning "Alternate Existence") is a dwarf planet that was broken off of Vertex and forcibly thrown out of the greener part of space. It is now a highly toxic desert, far from any civilization. Holds up to 4 players."</p>_
 <img src="/images/maps/Apex.png" alt="Apex">
 
-### Weapons
+### Weapons (17)
 #### AK-74 Assault Rifle
 Basic fully-automatic Assault Rifle. Delivers more power than the common AK-47 due to its 5.45x39mm ammunition rather than the usual 7.62x39mm.
 
@@ -167,7 +194,7 @@ This hand-held LMG fires .50BMG rounds at high precision, fire rate, and with lo
 #### Remington 870 Shotgun
 12 guage shotgun that packs a punch at close range. Similar to the Halo 4 shotgun which instantly takes out enemies when close enough.
 
-<kbd><img src="/images/weapon-previews/SCAR-H.png" width="200"></kbd>
+<kbd><img src="/images/weapon-previews/Remington-870.png" width="200"></kbd>
 
 - Damage (per buckshot pellet): 23%
 - Headshot Damage (per buckshot pellet): 25%
@@ -281,32 +308,62 @@ Hand-held artilery weapon with a revolving barrel that holds 6 mini rockets, whi
 - Range: 10/10
 - Fire Rate: 9.5/10
 
-### Vehicles
+### Vehicles (2)
 #### 1960's Military Jeep
 Classic Military Jeep with decent speed and horsepower. Not much cover from weapons due to lacking doors.
 
 <kbd><img src="/images/vehicle-previews/Jeep.png" width="300"></kbd>
 
 #### Halo 3 Warthog
-Warthog from Halo 3 which supports rough terrain and hills thanks to its 1,000 HP. Much harder to destroy than the Jeep.
+Warthog from Halo 3 which supports rough terrain and hills thanks to its 1,000HP motor. Comes equipped with a .50 Cal Machine Gun on the back.
 
 <kbd><img src="/images/vehicle-previews/Warthog.png" width="300"></kbd>
 
-### Characters
+### Characters (2)
 #### Raven
 Originally introduced in FPS3 as a Class I armor, The Raven is a newer Class II armor, offering things like advanced vision using tech goggles - along with upgraded armor abilities such as active camo.
 
-<kbd><img src="/images/character-previews/Raven.gif" height="300"></kbd>
+<img src="/images/character-previews/Raven.gif" height="300">
 
 #### FOTUS
 The FOTUS Armor, which stands for Fist Of The Unicorn Skin, is a metafictional joke character originally from Halo 4 multiplayer. The spike on its helmet is a reference to the "Unicorn" in the name.
 
-<kbd><img src="/images/character-previews/FOTUS.gif" height="300"></kbd>
+<img src="/images/character-previews/FOTUS.gif" height="300">
 
 ## Documentation
 
 ## Credits
-Thanks to everyone in this list. This game wouldn't be possible without them.
+A big thank you to everyone in this list. This game wouldn't be possible without them.
+- [FPS AK-74m animations](https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14) by [Cransh](https://sketchfab.com/ccransh)
+- [SMG FPS Animations](https://sketchfab.com/3d-models/smg-fps-animations-ca37ea9148dc4fcc9cc632175d311b23) by [Cransh](https://sketchfab.com/ccransh)
+- [FPS Arms remington (shotgun)](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by [Cransh](https://sketchfab.com/ccransh)
+- [FPS animations FN 502 Tactical](https://sketchfab.com/3d-models/fps-animations-fn-502-tactical-dad2ee1250054a63adaa81918887c0fe) by [Cransh](https://sketchfab.com/ccransh)
+- [FPS pistol animations](https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d) by [Cransh](https://sketchfab.com/ccransh)
+- [AR - 15 [GAMEREADY]](https://sketchfab.com/3d-models/ar-15-gameready-ba89491f24c74aacb79c6d85f7c6c963) by [Zender](https://sketchfab.com/ZenderRFZ)
+- [Desert Eagle](https://sketchfab.com/3d-models/desert-eagle-4be942b4b2004a6c9cc47e2961b8e6fd) by [Bagason](https://sketchfab.com/Bagason)
+- Weapon Concept ACE-35R by Json Shoumar
+- [HK G28 Sniper Rifle](https://sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085) by [trolosqlfod](https://sketchfab.com/trolosqlfod)
+- [Phone Gun_"OVGU 5mm"_Hıgh Poly_Weapon_Game Ready](https://sketchfab.com/3d-models/phone-gun-ovgu-5mm-hgh-poly-weapon-game-ready-5ca79e2ec7b04cfaacb6dd1261fdf651) by [ebRR1999](https://sketchfab.com/ebRR1999)
+- [Weapns>Human>Grenade Launcher](https://sketchfab.com/3d-models/weapnshumangrenade-launcher-5a9a319b28984307a075cb2231fb3257) by [jameslucino117](https://sketchfab.com/jameslucino117)
+- [M32-Grenade laucher](https://sketchfab.com/3d-models/m32-grenade-laucher-f7dea83e9f114de99f2e964572f8d7d7) by [hpedrors](https://sketchfab.com/hpedrors)
+- [Rocket Launcher](https://sketchfab.com/3d-models/rocket-launcher-ae125b08563542b3bea3e3da0faa6996) by [irons3th](https://sketchfab.com/irons3th)
+- [Weapons>Human>MLRS](https://sketchfab.com/3d-models/weaponshumanmlrs-24348701874f4209821177c6b33a30bf) by [jameslucino117](https://sketchfab.com/jameslucino117)
+- [SCAR Heavy Mk17](https://sketchfab.com/3d-models/scar-heavy-mk17-04b9582eaafe4747ba7d854acf269326) by [SpatialNeglect](https://sketchfab.com/jeandiz)
+- [M60 Machine Gun - Vietnam War](https://sketchfab.com/3d-models/m60-machine-gun-vietnam-war-2f21855be3f545749239feaa5f1c8ff1) by [Kingy](https://sketchfab.com/kingy)
+- [Cargo Port](https://github.com/mohsenheydari/three-fps/blob/master/src/assets/level.glb) by [mohsenheydari](https://github.com/mohsenheydari)
+- [de_dust2 - CS map](https://sketchfab.com/3d-models/de-dust2-cs-map-056008d59eb849a29c0ab6884c0c3d87) by [vrchris](https://sketchfab.com/vrchris)
+- [[FPS MAP] Ghost city](https://sketchfab.com/3d-models/fps-map-ghost-city-22cc8a89046a42b4b22438b9f7207176) by [Rzyas](https://sketchfab.com/rzyas)
+- [GAME READY MILITARY BASE ASSET PACK](https://sketchfab.com/3d-models/game-ready-military-base-asset-pack-47c0a32b43bf42abbb743458fbd95114) by [Oxygen3D](https://sketchfab.com/oxygen3d)
+- [sandyards standoff 2](https://sketchfab.com/3d-models/sandyards-standoff-2-fbc824e0c4d3422796b67c7872e64621) by [frostychaos144](https://sketchfab.com/frostychaos144)
+- [Halo infinite Behemoth map](https://sketchfab.com/3d-models/halo-infinite-behemoth-map-538b394303ce4be79bb13ac1af50827b) by [Jose.Manuel.Molina](https://sketchfab.com/Jose.Manuel.Molina)
+- [Willy Jeep](https://sketchfab.com/3d-models/willy-jeep-b635f6d5a7a045cf9bae3cc71952cd23) by [AnilG](https://sketchfab.com/AnilkumarG)
+- [Vehicles>Human>Ground>Warthogs>Halo 3](https://sketchfab.com/3d-models/vehicleshumangroundwarthogshalo-3-6c160ba011634347b0e41f2ea93cd995) by [jameslucino117](https://sketchfab.com/jameslucino117)
+- [Halo 5 Recruit](https://sketchfab.com/3d-models/halo-5-recruit-92928912f16f4a80a9cc2c9e4b4c5411) by [Abel](https://sketchfab.com/abel76)
+- [Halo 4 Fotus helmet](https://www.thingiverse.com/thing:863780) by [LoboNightWolfz](https://www.thingiverse.com/LoboNightWolfz/designs)
+
+Also thank you to Canva, Blender, Three.js, and Cannon.js.
+
+Did we forget to include someone? [Let us know!](https://github.com/Parking-Master/FPS5/issues)
 
 ## License
 ###### Copyright &copy; 2021-2026 Parking-Master
