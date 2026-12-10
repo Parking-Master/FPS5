@@ -196,6 +196,18 @@ let spaces = {
         "down": ".item-card[data-item='active-camo']"
       }
     ]
+  },
+  "chat": {
+    "startingElement": "head",
+    "autoUpdate": true,
+    "navElements": [
+      {
+        "left": "head",
+        "right": "head",
+        "up": "head",
+        "down": "head"
+      }
+    ]
   }
 };
 
@@ -582,7 +594,7 @@ GamepadMenuControls = function(space) {
           } else {
             if (cursorActive && _this.elementHovering) {
               _this.elementHovering.focus();
-              _this.elementHovering.click();
+              _this.elementHovering.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: cursorX, clientY: cursorY }));
               if (_this.elementHovering.tagName == "OPTION") {
                 _this.elementHovering.parentElement.value = _this.elementHovering.value;
                 _this.elementHovering.parentElement.blur();
@@ -775,6 +787,7 @@ GamepadMenuControls = function(space) {
       } else {
         _this.connected = true;
         gamepadUtils.init();
+        if (space == "chat") gamepadMenuControls.enableCursor();
       }
     }
     if (currentSpace.autoUpdate) requestAnimationFrame(_this.update);

@@ -1165,7 +1165,7 @@
             if (input.value != "None") input.value = Math.max(Math.min(input.value.replace(/[^0-9\s!?]/g, "") - 0, input.dataset.max - 0), input.dataset.min - 0);
           }
         });
-        if (element.className.includes("lobby-options-playersNeeded")) {
+        if (element.classList.contains("lobby-options-playersNeeded")) {
           if (document.querySelector(".lobby-options-teamsEnabled").dataset.enabled == "1") {
             element.dataset.overrideTeams = "1";
           } else {
@@ -1185,41 +1185,43 @@
           location.href = "/chat.html";
         } else if (event.target.id == "forge-button") {
           location.href = "/forge.html";
-        } else if (event.target.className.includes("options-button")) {
+        } else if (event.target.id == "help-button") {
+          location.href = "/help.html";
+        } else if (event.target.classList.contains("options-button")) {
           openOptions();
-        } else if (event.target.className.includes("login-button")) {
+        } else if (event.target.classList.contains("login-button")) {
           if (user.loggedIn) {
             logOut();
           } else {
             location.href = "/login.html";
           }
-        } else if (event.target.className.includes("signup-button")) {
+        } else if (event.target.classList.contains("signup-button")) {
           location.href = "/signup.html";
-        } else if (event.target.className.includes("lobby-create-button")) {
+        } else if (event.target.classList.contains("lobby-create-button")) {
           createLobby();
-        } else if (event.target.className.includes("lobby-enter-code-button")) {
+        } else if (event.target.classList.contains("lobby-enter-code-button")) {
           enterCode();
-        } else if (event.target.className.includes("window-close")) {
+        } else if (event.target.classList.contains("window-close")) {
           closeWindow();
-        } else if (event.target.className.includes("lobby-options-score_enabled")) {
+        } else if (event.target.classList.contains("lobby-options-score_enabled")) {
           if (event.target.checked) {
             enableLobbyOption("scoreLimit");
           } else {
             disableLobbyOption("scoreLimit");
           }
-        } else if (event.target.className.includes("lobby-options-time_enabled")) {
+        } else if (event.target.classList.contains("lobby-options-time_enabled")) {
           if (event.target.checked) {
             enableLobbyOption("timeLimit");
           } else {
             disableLobbyOption("timeLimit");
           }
-        } else if (event.target.className.includes("lobby-options-edit_presets")) {
+        } else if (event.target.classList.contains("lobby-options-edit_presets")) {
           if (document.querySelector(".edit-presets-container").style.display == "block") {
             document.querySelector(".edit-presets-container").style.display = "";
           } else {
             document.querySelector(".edit-presets-container").style.display = "block";
           }
-        } else if (event.target.className.includes("create-lobby-submit")) {
+        } else if (event.target.classList.contains("create-lobby-submit")) {
           currentModeConfig.map = document.querySelector(".lobby-options-map").value;
           if (document.querySelector(".lobby-options-code_required").checked) {
             let code = Math.floor(100000 + Math.random() * 900000);
@@ -1229,7 +1231,7 @@
         }
       });
       document.addEventListener("mousedown", function(event) {
-        if (event.target.className.includes("login-button") && user.loggedIn) {
+        if (event.target.classList.contains("login-button") && user.loggedIn) {
           document.querySelector(".login-button").innerHTML = "<i class='fa fa-check' style='font-size:30px'></i>";
         }
       });

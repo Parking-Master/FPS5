@@ -167,6 +167,9 @@
         width: 70px !important;
         height: 70px !important;
       }
+      .notiflix-report-button {
+        margin-left: 10px;
+      }
       .preview-container {
         position: relative;
         width: 120px;
@@ -470,6 +473,8 @@
         let fileExtensions = files.map(file => file.name.split(".").pop());
         if (fileExtensions.indexOf("map") > -1) {
           uploadMap(files.filter(file => file.name.split(".").pop() == "map")[0]);
+        } else if (/\b(png|jpg|jpeg)\b/.test(fileExtensions[0]) && data.currentObjectFocused) {
+          changeTexture(files[0], true);
         } else {
           importModels(files.filter(function(file) {
             let fileExtension = file.name.split(".").pop();
@@ -1106,7 +1111,7 @@
         }
       };
       function openMap(mapName, custom = false) {
-        Notiflix.Block.circle(".editor");
+        Notiflix.Block.circle(".editor", "Loading Map");
         clearWorld();
         directionalLight = new THREE.DirectionalLight(0xf4e6bc, .8);
         ambientLight = new THREE.AmbientLight(0xefe1a7, 0.4);
@@ -1362,9 +1367,13 @@
         return url;
       }
       function changeTexture(textureName, custom = false) {
+        closeWindow();
         if (custom) {
           let reader = new FileReader();
-          reader.onload = event => textureLoader.load(event.target.result, texture => setMaterialOption("texture", texture));
+          reader.onload = event => textureLoader.load(event.target.result, function(texture) {
+            setMaterialOption("texture", texture)
+            Notiflix.Notify.success("Your texture has been uploaded.");
+          });
           reader.readAsDataURL(textureName);
         } else {
           textureLoader.load(`/images/forge-textures/${textureName}.jpg`, texture => setMaterialOption("texture", texture));
@@ -1707,7 +1716,7 @@
         publishMap: function() {
           openWindow("Publish Map", `
           <div class="publish-map-left-section">
-            <div class="window-description">If you're ready to let others play on your map, you can publish it to FPS5. After publishing, anyone will be able to select and play your map from the main menu when creating a lobby. The current camera position will be used as the map preview, so remember to angle the camera before you publish.</div>
+            <div class="window-description">If you're ready to let others play on your map, you can publish it to FPS5. After publishing, anyone will be able to select and play your map from the main menu when creating a lobby. The current camera position will be used as the map preview, so remember to angle the camera before you publish. <a href="" target="_blank">Learn More</a></div>
             <div class="window-description window-description-warning">Warning: Make sure that your map is high quality and that it follows our <a href="/terms-of-service.html" target="_blank">Terms & Conditions</a>, otherwise we'll remove it.</div>
             <div class="publish-header">Map name (3-20 characters)</div>
             <input type="text" class="publish-input publish-map-name">
@@ -1842,6 +1851,11 @@
             clearWorld(false);
             Notiflix.Notify.success("The world has been cleared.");
           }, { borderRadius: 0 });
+          let continueButton = document.querySelector(".notiflix-report-button");
+          let cancelButton = continueButton.cloneNode();
+          cancelButton.textContent = "Cancel";
+          cancelButton.onclick = () => document.querySelector(".notiflix-report").remove();
+          continueButton.parentElement.appendChild(cancelButton);
         },
         bakeShadows: function() {
           renderer.shadowMap.needsUpdate = true;
@@ -2008,6 +2022,7 @@
         if (Math.abs(touchStartPosition[0] - event.pageX) < 2 && Math.abs(touchStartPosition[1] - event.pageY) < 2) clickEvent(event);
       });
       sidebar.setLayout(0);
+      Notiflix.Block.circle(".editor", "Loading Editor");
       let loadingManager = new THREE.LoadingManager();
       loadingManager.onLoad = function() {
         openMap("Cargo_Port");

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+  <head data-gamepad-index="0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>World Chat | FPS5</title>
@@ -505,7 +505,9 @@
         <div class="player-list"></div>
       </div>
     </div>
+    <script src="/js/GamepadMenuControls.js"></script>
     <script>
+      gamepadMenuControls = new GamepadMenuControls("chat");
       Notiflix.Loading.init({ svgColor: "#fff" });
       Notiflix.Notify.init({
         messageMaxLength: 1000,
@@ -550,12 +552,10 @@
         ${content}
         `;
         document.querySelector(".window").style.display = "block";
-        // gamepadMenuControls.enableCursor();
       }
       function closeWindow(removeLoading = true) {
         document.querySelector(".window").style.display = "";
         if (removeLoading) Notiflix.Loading.remove();
-        // gamepadMenuControls.disableCursor();
       }
       function updatePlayersOnline() {
         document.querySelector(".player-list").innerHTML = "";
@@ -689,6 +689,7 @@
         document.querySelector("#NXConfirmButtonCancel").click();
       }
       function openContextMenu(event) {
+        console.log(event)
         let username = event.target.dataset.playerUsername;
         let menu = document.createElement("div");
         menu.className = "player-context-menu";
@@ -821,7 +822,7 @@
       });
       document.addEventListener("click", function(event) {
         if (contextMenuOpen) closeContextMenu();
-        if (event.target.className.includes("window-close")) {
+        if (event.target.classList.contains("window-close")) {
           closeWindow();
         } else if (event.target.classList.contains("chat-button-send")) {
           sendMessage();

@@ -1056,7 +1056,7 @@
             banner.style.display = "";
             let binding = user.data.settings.bindings.keyboard[element.parentElement.dataset.action];
             let keyName = formatKeyBinding(event.code);
-            let index = element.className.includes("second-key") ? 1 : 0;
+            let index = element.classList.contains("second-key") ? 1 : 0;
             let otherIndex = index == 1 ? 0 : 1;
             if (event.code == "Escape") {
               binding.splice(index, 1);
@@ -1074,7 +1074,7 @@
           function next(button) {
             banner.style.display = "";
             let binding = user.data.settings.bindings.gamepad[element.parentElement.dataset.action];
-            let index = element.className.includes("second-button") ? 1 : 0;
+            let index = element.classList.contains("second-button") ? 1 : 0;
             let otherIndex = index == 1 ? 0 : 1;
             if (button == null) {
               binding.splice(index, 1);
@@ -1167,33 +1167,33 @@
         }
       }
       document.addEventListener("click", function(event) {
-        if (event.target.className.includes("item-card")) {
+        if (event.target.classList.contains("item-card")) {
           clickItem(event.target);
-        } else if (event.target.className.includes("window-close")) {
+        } else if (event.target.classList.contains("window-close")) {
           closeWindow();
-        } else if (event.target.className.includes("keyboard-settings-button")) {
+        } else if (event.target.classList.contains("keyboard-settings-button")) {
           openSettings("keyboard");
-        } else if (event.target.className.includes("gamepad-settings-button")) {
+        } else if (event.target.classList.contains("gamepad-settings-button")) {
           openSettings("gamepad");
-        } else if (event.target.className.includes("touchscreen-settings-button")) {
+        } else if (event.target.classList.contains("touchscreen-settings-button")) {
           openSettings("touchscreen");
-        } else if (event.target.className.includes("performance-settings-button")) {
+        } else if (event.target.classList.contains("performance-settings-button")) {
           openSettings("performance");
-        } else if (event.target.className.includes("settings-binding-box")) {
-          if (event.target.className.includes("key")) {
+        } else if (event.target.classList.contains("settings-binding-box")) {
+          if (event.target.classList.contains("key")) {
             listenForBinding("keyboard", event.target);
           } else {
             listenForBinding("gamepad", event.target);
           }
-        } else if (event.target.className.includes("reset-keyboard-bindings")) {
+        } else if (event.target.classList.contains("reset-keyboard-bindings")) {
           resetToDefault("keyboard");
-        } else if (event.target.className.includes("reset-mouse-bindings")) {
+        } else if (event.target.classList.contains("reset-mouse-bindings")) {
           resetToDefault("mouse-aiming");
-        } else if (event.target.className.includes("reset-gamepad-bindings")) {
+        } else if (event.target.classList.contains("reset-gamepad-bindings")) {
           resetToDefault("gamepad");
-        } else if (event.target.className.includes("reset-gamepad-aiming-bindings")) {
+        } else if (event.target.classList.contains("reset-gamepad-aiming-bindings")) {
           resetToDefault("gamepad-aiming");
-        } else if (event.target.className.includes("reset-touchscreen-aiming-bindings")) {
+        } else if (event.target.classList.contains("reset-touchscreen-aiming-bindings")) {
           resetToDefault("touchscreen-aiming");
         }
       });

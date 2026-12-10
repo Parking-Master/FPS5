@@ -6379,7 +6379,7 @@
             let width = window.innerWidth * .5;
             let height = window.innerHeight * .5;
             if (utils.options.get("MobileGame")) {
-              if (!document.body.className.includes("auto-resize-mobile")) document.body.classList.add("auto-resize-mobile");
+              if (!document.body.classList.contains("auto-resize-mobile")) document.body.classList.add("auto-resize-mobile");
               width = 1000;
               height = 500;
               if (window.innerWidth < width * (window.innerHeight / height)) {
@@ -6388,7 +6388,7 @@
                 utils.ui.elements.container.style.transform = `scale(${window.innerHeight / height})`;
               }
             } else if (window.innerWidth > 1920 && window.innerHeight > 1080) {
-              if (!document.body.className.includes("auto-resize-tv")) document.body.classList.add("auto-resize-tv");
+              if (!document.body.classList.contains("auto-resize-tv")) document.body.classList.add("auto-resize-tv");
               width = 960;
               height = 540;
               if (window.innerWidth < width * (window.innerHeight / height)) {
@@ -6397,7 +6397,7 @@
                 utils.ui.elements.container.style.transform = `scale(${window.innerHeight / height})`;
               }
             } else {
-              if (document.body.className.includes("auto-resize-tv")) document.body.classList.remove("auto-resize-tv");
+              if (document.body.classList.contains("auto-resize-tv")) document.body.classList.remove("auto-resize-tv");
             }
             camera.aspect = width / height;
             renderer.setSize(width, height, false);
