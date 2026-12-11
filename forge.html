@@ -330,6 +330,32 @@
       input[data-jscolor] {
         border-radius: 0 !important;
       }
+      .controls {
+        position: absolute;
+        left: 260px;
+        bottom: 10px;
+        z-index: 1;
+        background: #ddd;
+        padding: 4px;
+      }
+      .history-controls {
+        left: 365px;
+      }
+      .controls-button {
+        position: relative;
+        background: #ccc;
+        padding: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        border: 1px solid #bbb;
+        color: #555;
+      }
+      .controls-button.selected, .controls-button:hover {
+        background: #fff;
+      }
+      .history-controls-button:active {
+        background: #ddd;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   </head>
@@ -348,6 +374,8 @@
     <div class="wrapper">
       <div class="sidebar"></div>
       <div class="editor"></div>
+      <div class="controls transform-controls"><i class="fa fa-arrows controls-button transform-controls-button selected" data-mode="translate"></i><i class="fa fa-refresh controls-button transform-controls-button" data-mode="rotate"></i><i class="fa fa-expand controls-button transform-controls-button" data-mode="scale"></i></div>
+      <div class="controls history-controls"><i class="fa fa-undo controls-button history-controls-button" data-action="undo"></i><i class="fa fa-repeat controls-button history-controls-button" data-action="redo"></i></div>
       <div class="tutorial">
         <div class="tutorial-close-button">&times;</div>
         Welcome to Forge! Here you can build your own maps and publish them, then play with other people on your very own maps!
@@ -418,6 +446,16 @@
           publishMap();
         } else if (event.target.classList.contains("tutorial-close-button")) {
           document.querySelector(".tutorial").remove();
+        } else if (event.target.classList.contains("transform-controls-button")) {
+          transformControls.mode = event.target.dataset.mode;
+          document.querySelector(".transform-controls-button.selected").classList.remove("selected");
+          event.target.classList.add("selected");
+        } else if (event.target.classList.contains("history-controls-button")) {
+          if (event.target.dataset.action == "undo") {
+            sidebar.undo();
+          } else {
+            sidebar.redo();
+          }
         } else if (event.target.classList.contains("transforms-input")) {
           if (!event.target.classList.contains("focused")) {
             let focusedInput = document.querySelector(".transforms-input.focused");

@@ -755,6 +755,18 @@
         position: absolute;
         margin-top: -4px;
       }
+      .full-screen {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        bottom: 5px;
+        left: 5px;
+        display: inline-block;
+        background-image: url(/images/menu/fullscreen.png);
+        background-size: 100%;
+        z-index: 9999;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
@@ -796,6 +808,7 @@
       </div>
     </div>
     <div class="ui-container">
+      <div class="full-screen" onmousedown="utils.game.toggleFullscreen(event)" ontouchstart="utils.game.toggleFullscreen(event)"></div>
       <div class="leaderboard">
         <div class="winning-team"></div>
         <div class="leaderboard-row leaderboard-header">
@@ -6402,6 +6415,14 @@
             camera.aspect = width / height;
             renderer.setSize(width, height, false);
             camera.updateProjectionMatrix();
+          },
+          toggleFullscreen: function(event) {
+            event.preventDefault();
+            if (document.fullscreen) {
+              document.exitFullScreen();
+            } else {
+              document.body.requestFullscreen();
+            }
           }
         }
       };
