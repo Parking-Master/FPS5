@@ -120,56 +120,17 @@
           top: 150px;
         }
       }
-      .swal-overlay {
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
+      .notiflix-report-button, .notiflix-confirm-buttons a {
+        color: #fff !important;
       }
-      .swal-overlay, .swal-overlay * {
-        animation: none !important;
-        transition: none !important;
-      }
-      .swal-modal {
-        width: 300px;
-        padding: 0 !important;
-        overflow: hidden !important;
-        border-radius: 4px;
-      }
-      .swal-title {
-        font-size: 14px;
-        margin: 0 !important;
-        background: #e0e0e0;
-        padding: 8px;
-        border-bottom: 1px solid #999;
-      }
-      .swal-text {
-        margin-top: 10px;
-      }
-      .swal-button {
-        border-radius: 2px;
-        background: #999;
-        box-shadow: none !important;
-        padding: 8px;
-        color: #eee;
-        font-family: "Aperture", monospace, Arial;
-        font-size: 16px;
-      }
-      .swal-button:hover {
-        background: #777 !important;
-      }
-      .swal-content__input {
-        border: 1px solid #999;
-        border-radius: 0;
-        padding: 5px !important;
-        outline: none !important;
-        font-family: "Aperture", monospace, Arial;
-      }
-      .swal-content__input:focus {
-        border: 1px solid #555;
+      .notiflix-report-icon {
+        width: 70px !important;
+        height: 70px !important;
       }
     </style>
   </head>
   <body>
-    <script src="https://unpkg.com/sweetalert@2.1.2/dist/sweetalert.min.js"></script>
+    <script src="https://parking-master.github.io/Parking-Master-2.0/notiflix/notiflix-3.2.8.min.js"></script>
     <script src="/js/user.js"></script>
     <div class="wrapper">
       <h1 class="header">LOG IN</h1>
@@ -182,6 +143,8 @@
       </div>
     </div>
     <script>
+      Notiflix.Confirm.init({ cssAnimationStyle: "zoom" });
+      Notiflix.Report.init({ cssAnimationStyle: "zoom" });
       if (user.loggedIn) location.replace("/");
       let params = new URLSearchParams(location.search);
       if (params.get("p")) {
@@ -189,16 +152,7 @@
         let verificationKey = params.get("v");
         if (email && verificationKey) {
           function next() {
-            swal({
-              title: "Reset password",
-              text: "Choose your new password (8-60 characters):",
-              content: "input",
-              buttons: ["Cancel", "Next"],
-              closeOnEnterKey: false,
-              closeOnSpaceKey: false,
-              closeOnEsc: false,
-              closeOnClickOutside: false
-            }).then(function(password) {
+            Notiflix.Confirm.prompt("Reset password", "Choose your new password (8-60 characters):", "", "Next", "Cancel", function(password) {
               if (password && typeof password === "string" && password.trim() && password.trim().length >= 8 && password.trim().length <= 60) {
                 user.resetPassword(email, verificationKey, password, function(success) {
                   if (success) {
@@ -207,22 +161,17 @@
                     location.replace("/login.html?s=2");
                   }
                 });
-                swal({
-                  text: "Please wait...",
-                  button: false,
-                  closeOnEnterKey: false,
-                  closeOnSpaceKey: false,
-                  closeOnEsc: false,
-                  closeOnClickOutside: false
-                });
+                Notiflix.Report.info("Please wait...", "", "", () => {}, { borderRadius: 0 });
+                document.querySelector(".notiflix-report-button").remove();
+                document.querySelector(".notiflix-report-title").style.border = "none";
               } else {
-                swal({
-                  title: "Error resetting password",
-                  text: "Please enter a valid password.",
-                  button: "Close",
-                  closeOnEnterKey: false
-                }).then(() => next());
+                Notiflix.Report.failure("Error resetting password", "Please enter a valid password.", "Close", () => next(), { borderRadius: 0 });
               }
+            }, () => {}, {
+              borderRadius: 0,
+              okButtonBackground: "#5aace1",
+              titleColor: "#5aace1",
+              zindex: 10000
             });
           }
           next();
@@ -230,29 +179,13 @@
       }
       if (params.get("s")) {
         if (params.get("s") == "3") {
-          swal({
-            title: "Success",
-            text: "Your password has been reset!",
-            button: "Close"
-          });
+          Notiflix.Report.success("Success", "Your password has been reset! You can now log in.", "Close", () => {}, { borderRadius: 0 });
         } else if (params.get("s") == "2") {
-          swal({
-            title: "Error resetting password",
-            text: "Your password could not be reset. Make sure that link isn't expired.",
-            button: "Close"
-          });
+          Notiflix.Report.failure("Error resetting password", "Your password could not be reset. Make sure that link isn't expired.", "Close", () => {}, { borderRadius: 0 });
         } else if (params.get("s") == "1") {
-          swal({
-            title: "Success",
-            text: "Your account has been created! You can now log in.",
-            button: "Close"
-          });
+          Notiflix.Report.success("Success", "Your account has been created! You can now log in.", "Close", () => {}, { borderRadius: 0 });
         } else if (params.get("s") == "0") {
-          swal({
-            title: "Error signing up",
-            text: "Your account could not be created. Make sure that link isn't expired.",
-            button: "Close"
-          });
+          Notiflix.Report.failure("Error signing up", "Your account could not be created. Make sure that link isn't expired.", "Close", () => {}, { borderRadius: 0 });
         }
         window.history.replaceState({}, document.title, "/login.html");
       }
@@ -282,10 +215,9 @@
           user.login(username, password, function(success, reason) {
             if (success) {
               if (reason == 0) {
-                swal({
-                  text: "Logged in! Redirecting...",
-                  button: false
-                });
+                Notiflix.Report.success("Logged in! Redirecting...", "", "", () => {}, { borderRadius: 0 });
+                document.querySelector(".notiflix-report-button").remove();
+                document.querySelector(".notiflix-report-title").style.border = "none";
               } else {
                 let redirect = new URLSearchParams(location.search).get("r");
                 if (redirect) {
@@ -297,17 +229,9 @@
             } else {
               resetButton();
               if (reason == 0) {
-                swal({
-                  title: "Error logging in",
-                  text: "That username or password is incorrect.",
-                  button: "Close"
-                });
+                Notiflix.Report.failure("Error logging in", "That username or password is incorrect.", "Close", () => {}, { borderRadius: 0 });
               } else {
-                swal({
-                  title: "Error logging in",
-                  text: "Our server is currently down. Please try again later.",
-                  button: "Close"
-                });
+                Notiflix.Report.failure("Error logging in", "Our server is currently down. Please try again later.", "Close", () => {}, { borderRadius: 0 });
               }
             }
           });
@@ -316,33 +240,23 @@
         }
       }
       function resetPassword() {
-        swal({
-          title: "Reset password",
-          text: "Enter your email address:",
-          content: "input",
-          buttons: ["Cancel", "Next"],
-          closeOnEnterKey: false
-        }).then(function(email) {
+        Notiflix.Confirm.prompt("Reset password", "Enter your email address:", "", "Next", "Cancel", function(email) {
           if (email && typeof email === "string" && email.trim()) {
             email = email.trim();
             if (/^(([^<>()[\]\.,;:\s@\"]+(\.[^<>()[\]\.,;:\s@\"]+)*)|(\".+\"))@(([^<>()[\]\.,;:\s@\"]+\.)+[^<>()[\]\.,;:\s@\"]{2,})$/i.test(email)) {
               user.sendPasswordReset(email);
-              swal({
-                title: "Verify your email",
-                text: "We've sent you an email. Click the link in it to change your password.",
-                button: "Close"
-              });
+              Notiflix.Report.success("Verify your email", "We've sent you an email. Click the link in it to change your password.", "Close", () => {}, { borderRadius: 0 });
             } else {
-              swal({
-                title: "Error resetting password",
-                text: "Please enter a valid email address.",
-                button: "Close",
-                closeOnEnterKey: false
-              }).then(() => resetPassword());
+              Notiflix.Report.failure("Error resetting password", "Please enter a valid email address.", "Close", () => resetPassword(), { borderRadius: 0 });
             }
           }
-        })
-        document.querySelector(".swal-content__input").placeholder = "email@example.com";
+        }, () => {}, {
+          borderRadius: 0,
+          okButtonBackground: "#5aace1",
+          titleColor: "#5aace1",
+          zindex: 10000
+        });
+        document.querySelector("#NXConfirmValidationInput").placeholder = "email@example.com";
       }
       submitButton.addEventListener("click", function(event) {
         event.preventDefault();

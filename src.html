@@ -883,6 +883,8 @@
     <script src="/js/GamepadMenuControls.js"></script>
     <script>
       Notiflix.Loading.init({ svgColor: "#fff" });
+      Notiflix.Confirm.init({ cssAnimationStyle: "zoom" });
+      Notiflix.Report.init({ cssAnimationStyle: "zoom" });
       gamepadMenuControls = new GamepadMenuControls("game");
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       const scene = new THREE.Scene();

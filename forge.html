@@ -394,6 +394,7 @@
         alpha: "1"
       };
       Notiflix.Loading.init({ svgColor: "#fff" });
+      Notiflix.Report.init({ cssAnimationStyle: "zoom" });
       function openWindow(title, content) {
         Notiflix.Loading.circle();
         document.querySelector(".window").innerHTML = `
@@ -1184,17 +1185,19 @@
                   }
                 }
               });
-              for (let i = 0; i < baseMaps[mapName].spawnPoints.length; i++) {
-                let spawnPoint = baseMaps[mapName].spawnPoints[i];
-                sidebar.addObject("spawn-point", { auto: false, position: new THREE.Vector3(spawnPoint[0], spawnPoint[1], spawnPoint[2]), rotation: new THREE.Euler(spawnPoint[3], spawnPoint[4], spawnPoint[5]) });
-              }
-              for (let i = 0; i < baseMaps[mapName].vehicles.length; i++) {
-                let vehicle = baseMaps[mapName].vehicles[i];
-                sidebar.addObject(vehicle.type.toLowerCase(), { auto: false, position: new THREE.Vector3(vehicle.position[0], vehicle.position[1], vehicle.position[2]), rotation: new THREE.Euler(vehicle.position[3], vehicle.position[4], vehicle.position[5]) });
-              }
-              for (let i = 0; i < baseMaps[mapName].weapons.length; i++) {
-                let weapon = baseMaps[mapName].weapons[i];
-                sidebar.addObject("weapon-drop", { auto: false, weapon: weapon.type, position: new THREE.Vector3(weapon.position[0], weapon.position[1], weapon.position[2]), rotation: new THREE.Euler(0, weapon.position[3], 0) });
+              if (!custom) {
+                for (let i = 0; i < baseMaps[mapName].spawnPoints.length; i++) {
+                  let spawnPoint = baseMaps[mapName].spawnPoints[i];
+                  sidebar.addObject("spawn-point", { auto: false, position: new THREE.Vector3(spawnPoint[0], spawnPoint[1], spawnPoint[2]), rotation: new THREE.Euler(spawnPoint[3], spawnPoint[4], spawnPoint[5]) });
+                }
+                for (let i = 0; i < baseMaps[mapName].vehicles.length; i++) {
+                  let vehicle = baseMaps[mapName].vehicles[i];
+                  sidebar.addObject(vehicle.type.toLowerCase(), { auto: false, position: new THREE.Vector3(vehicle.position[0], vehicle.position[1], vehicle.position[2]), rotation: new THREE.Euler(vehicle.position[3], vehicle.position[4], vehicle.position[5]) });
+                }
+                for (let i = 0; i < baseMaps[mapName].weapons.length; i++) {
+                  let weapon = baseMaps[mapName].weapons[i];
+                  sidebar.addObject("weapon-drop", { auto: false, weapon: weapon.type, position: new THREE.Vector3(weapon.position[0], weapon.position[1], weapon.position[2]), rotation: new THREE.Euler(0, weapon.position[3], 0) });
+                }
               }
               directionalLight.add(lensflare);
               scene.add(directionalLight);
@@ -1715,6 +1718,8 @@
         },
         saveMap: function() {
           if (data.currentObjectFocused) unfocusObject(data.currentObjectFocused);
+          scene.remove(directionalLight);
+          scene.remove(ambientLight);
           let objectsToRemove = {};
           scene.traverse(child => {
             if (child.userData.originalMaterial) child.material = child.userData.originalMaterial.clone();
@@ -1724,14 +1729,12 @@
             delete child.userData.defaultMaterial;
             delete child.userData.parent;
             delete child.userData.customSkyIndex;
-            if (child.userData.isWeaponDrop || child.userData.isVehicle ||  child.userData.isSpawnPoint) {
-              objectsToRemove[child.uuid] = child;
-            }
+            // if (child.userData.isWeaponDrop || child.userData.isVehicle ||  child.userData.isSpawnPoint) {
+            //   child.userData.parent = child.parent;
+            //   objectsToRemove[child.uuid] = child;
+            // }
           });
           for (uuid in objectsToRemove) objectsToRemove[uuid].parent.remove(objectsToRemove[uuid]);
-          objectsToRemove = null;
-          scene.remove(directionalLight);
-          scene.remove(ambientLight);
           gltfExporter.parse(scene, function(result) {
 						let mapData = JSON.stringify(result, null, 2);
             let blob = new Blob([JSON.stringify({
@@ -1742,6 +1745,10 @@
             link.href = URL.createObjectURL(blob);
             link.download = "Untitled.map";
             link.click();
+            for (uuid in objectsToRemove) objectsToRemove[uuid].userData.parent.add(objectsToRemove[uuid]), delete objectsToRemove[uuid].userData.parent;
+            objectsToRemove = null;
+            scene.add(directionalLight);
+            scene.add(ambientLight);
           }, function(error) {
             // Show error here
           }, {

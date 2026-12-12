@@ -44,6 +44,9 @@
         font-family: Arial, Helvetica, sans-serif;
         overflow: hidden !important;
       }
+      * {
+        user-select: none !important;
+      }
       .wrapper {
         position: absolute;
         width: 100%;
@@ -595,6 +598,39 @@
         font-style: normal;
         font-weight: 600;
       }
+      .options-wrapper {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+      }
+      .options-container {
+        position: relative;
+        width: 90px;
+        height: 90px;
+        flex-basis: 90px;
+        margin: 10px;
+        align-content: center;
+        text-align: center;
+        font-size: 12px;
+        color: #333;
+        background: #eee;
+        border: 4px solid #ddd;
+        border-radius: 0;
+        box-shadow: 0 5px 0 #bbb;
+        box-sizing: border-box;
+        cursor: pointer;
+      }
+      .options-container:active {
+        box-shadow: none;
+        margin-bottom: -5px;
+      }
+      .options-container.options-container-disabled {
+        opacity: .5;
+        color: #aaa;
+        pointer-events: none !important;
+      }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" type="text/css" href="/css/responsive.css" id="responsive-stylesheet">
@@ -644,6 +680,8 @@
     <script>
       gamepadMenuControls = new GamepadMenuControls("main");
       Notiflix.Loading.init({ svgColor: "#fff" });
+      Notiflix.Confirm.init({ cssAnimationStyle: "zoom" });
+      Notiflix.Report.init({ cssAnimationStyle: "zoom" });
       let modes = {
         "slayer": {
           mode: "slayer",
@@ -768,7 +806,17 @@
       }
       updateLoadout();
       function openOptions() {
-        
+        Notiflix.Report.info("", "", "Close", () => {}, { borderRadius: 0 });
+        document.querySelector(".notiflix-report-icon").remove();
+        document.querySelector(".notiflix-report-title").remove();
+        document.querySelector(".notiflix-report-message").innerHTML = `
+        <div class="options-wrapper">
+          <div class="options-container ${user.loggedIn ? "" : "options-container-disabled"}"" onclick="location.href = '/account.html'">Account Settings</div>
+          <div class="options-container" onclick="location.href = '/users/'">All Players</div>
+          <div class="options-container ${user.loggedIn ? "" : "options-container-disabled"}" onclick="location.href = '/users/#${user.data.username}'">My Profile</div>
+          <div class="options-container">Report Bug</div>
+        </div>
+        `;
       }
       function updateLoginButtons() {
         let loginButton = document.querySelector(".login-button");
